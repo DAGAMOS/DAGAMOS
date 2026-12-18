@@ -64,6 +64,17 @@ namespace PlayerReplyOptions
         // Called by the close (X) button.
         public void ExecuteClose() => IsVisible = false;
 
+        // Shows the "Generate replies" button (before you've asked for options).
+        private bool _canGenerate;
+        [DataSourceProperty]
+        public bool CanGenerate
+        {
+            get => _canGenerate;
+            set { if (value != _canGenerate) { _canGenerate = value; OnPropertyChangedWithValue(value); } }
+        }
+        public Action OnGenerateRequested;
+        public void ExecuteGenerate() => OnGenerateRequested?.Invoke();
+
         // Called by the "New topic" button: asks for conversation starters instead of replies.
         public Action OnStartersRequested;
         public void ExecuteStarters() => OnStartersRequested?.Invoke();

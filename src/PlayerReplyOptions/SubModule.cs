@@ -3,7 +3,8 @@
 // at key moments (game loading, every frame, campaign starting...). We override the ones we need.
 //
 // The flow for one NPC line:
-//   AI Influence says "NPC spoke"  ->  OnNpcSpoke copies the context and shows "Thinking..."
+//   AI Influence says "NPC spoke"  ->  OnNpcSpoke opens the panel with a "Generate replies" button
+//   -> you press it  ->  GenerateReplies copies the context and shows "Thinking..."
 //   -> a background task asks Player2 for options  ->  the answer is queued
 //   -> OnApplicationTick (next frame, main thread) puts the options on screen
 //   -> you click one  ->  OnOptionSelected sends it (scene) or copies it (dialogue window).
@@ -48,6 +49,9 @@ namespace PlayerReplyOptions
         private static TalkPlace _place;
         private static string _speakerName;
 
+        // The NPC line waiting for you to press "Generate replies".
+        private static NpcLine _pendingLine;
+
         // The last NPC who spoke to us, for conversation starters.
         private static TalkTarget _lastSpeaker;
 
@@ -73,6 +77,7 @@ namespace PlayerReplyOptions
             {
                 _layer = new ReplyOptionsLayer();
                 _layer.ViewModel.OnStartersRequested = RequestStarters;
+                _layer.ViewModel.OnGenerateRequested = GenerateReplies;
                 ScreenManager.AddGlobalLayer(_layer, false);
             }
             _layer.ViewModel.IsVisible = false;
@@ -139,9 +144,25 @@ namespace PlayerReplyOptions
                 Place = line.Place,
             };
 
+            // Don't ask the AI yet: open the panel with a "Generate replies" button and wait for you.
+            _pendingLine = line;
+            _requestId++;   // drop any older answer still on its way
+            ReplyOptionsVM vm = _layer.ViewModel;
+            vm.Options.Clear();
+            vm.Title = $"Reply to {line.SpeakerName}";
+            vm.Status = "";
+            vm.CanGenerate = true;
+            vm.IsVisible = true;
+            RememberWhereOpened();
+        }
+
+        // "Generate replies" button.
+        private static void GenerateReplies()
+        {
+            if (_pendingLine == null) return;
             // Main thread: copy what we need, then ask in the background.
-            ConversationSnapshot snapshot = ReplyGenerator.TakeSnapshot(line, OwnLog.ToArray(), OptionCount);
-            ShowOptions(snapshot, $"Reply to {line.SpeakerName}", "Thinking of replies...");
+            ConversationSnapshot snapshot = ReplyGenerator.TakeSnapshot(_pendingLine, OwnLog.ToArray(), OptionCount);
+            ShowOptions(snapshot, $"Reply to {_pendingLine.SpeakerName}", "Thinking of replies...");
         }
 
         // Ctrl+G or "New topic": openers for whoever you're facing.
@@ -168,9 +189,8 @@ namespace PlayerReplyOptions
             vm.Options.Clear();
             vm.Title = title;
             vm.Status = thinking;
-            vm.IsVisible = true;
-            _openedInMission = Mission.Current;
-            _openedInConversation = Campaign.Current?.ConversationManager?.IsConversationInProgress ?? false;
+            vm.CanGenerate = false;
+            if (!vm.IsVisible) { vm.IsVisible = true; RememberWhereOpened(); }
 
             Task.Run(() =>
             {
@@ -204,6 +224,12 @@ namespace PlayerReplyOptions
         // True when you've left the place where the panel was opened:
         // a different scene (or back to the map), or the dialogue window closed.
         // (If it was opened on the map outside any conversation, use X or Ctrl+H.)
+        private static void RememberWhereOpened()
+        {
+            _openedInMission = Mission.Current;
+            _openedInConversation = Campaign.Current?.ConversationManager?.IsConversationInProgress ?? false;
+        }
+
         private static bool ContextEnded()
         {
             if (Mission.Current != _openedInMission) return true;
@@ -214,6 +240,7 @@ namespace PlayerReplyOptions
         private static void HidePanel()
         {
             _requestId++;   // ignore any answer still on its way
+            _pendingLine = null;
             _layer.ViewModel.IsVisible = false;
         }
 

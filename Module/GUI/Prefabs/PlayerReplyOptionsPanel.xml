@@ -38,6 +38,15 @@
               </Children>
             </Widget>
 
+            <!-- "Generate replies": shown when an NPC has spoken, before you ask for options -->
+            <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginLeft="10" MarginRight="10" MarginBottom="8"
+                          Brush="ConversationItemBrush" Command.Click="ExecuteGenerate" IsVisible="@CanGenerate">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                            Brush="ConversationItem.Text" Brush.FontSize="18" Text="Generate replies" />
+              </Children>
+            </ButtonWidget>
+
             <!-- One button per option -->
             <ListPanel DataSource="{Options}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
                        StackLayout.LayoutMethod="VerticalBottomToTop">
