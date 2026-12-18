@@ -15,7 +15,7 @@ Status: step 3, first working version of the options panel.
 - `OptionsPanel.cs` + `Module/GUI/Prefabs/PlayerReplyOptionsPanel.xml`: the on-screen panel (data + layout).
 - `StarterTarget.cs`: finds who you want to talk to for conversation starters (Ctrl+G or "New topic").
 - `ContextBuilder.cs`: player description, scene and events context for the prompts.
-- `Module/player_description.txt`: your own description of your character (optional).
+- `Module/player_description.txt`: optional extra notes. The main description comes from AI Influence's per-campaign `playerdescription.txt`.
 - `Json.cs`: small JSON helpers.
 
 ## Requirements

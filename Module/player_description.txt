@@ -1,3 +1,2 @@
-# Write a few sentences about your character here: looks, past, goals, how they talk.
-# The reply options will use it. Lines starting with # are ignored.
-# Example: A scarred former mercenary from Sturgia who speaks bluntly, distrusts nobles and dreams of founding a kingdom.
+# Optional. Your character description from AI Influence (Content Editor > Character) is used automatically.
+# Write here only if you want to add something extra for the reply options. Lines starting with # are ignored.

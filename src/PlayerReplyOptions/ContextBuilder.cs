@@ -40,9 +40,28 @@ namespace PlayerReplyOptions
             if (me.IsPrisoner) p.Add("currently a prisoner");
 
             string text = string.Join("; ", p) + ".";
+            string aiInfluence = ReadAIInfluenceDescription();
+            if (!string.IsNullOrWhiteSpace(aiInfluence)) text += "\nPlayer's description of their character: " + aiInfluence.Trim();
             string custom = ReadCustomDescription();
-            if (!string.IsNullOrWhiteSpace(custom)) text += "\nPlayer's own description of their character: " + custom.Trim();
+            if (!string.IsNullOrWhiteSpace(custom)) text += "\nMore about the player's character: " + custom.Trim();
             return text;
+        }
+
+        // The description you wrote in AI Influence (Content Editor > Character), kept per campaign in
+        // AIInfluence/save_data/<Campaign.UniqueGameId>/prompts/playerdescription.txt, the location
+        // AI Influence documents in its technical guide. We only read it; we never change it.
+        private static string ReadAIInfluenceDescription()
+        {
+            try
+            {
+                string id = Campaign.Current?.UniqueGameId;
+                if (string.IsNullOrEmpty(id)) return null;
+                string path = Path.Combine(ModuleHelper.GetModuleFullPath("AIInfluence"), "save_data", id, "prompts", "playerdescription.txt");
+                if (!File.Exists(path)) return null;
+                string t = File.ReadAllText(path);
+                return t.Length > 2500 ? t.Substring(0, 2500) : t;
+            }
+            catch (Exception) { return null; }
         }
 
         // Your own text about your character: Modules/PlayerReplyOptions/player_description.txt
