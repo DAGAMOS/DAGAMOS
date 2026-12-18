@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tells the compiler how to turn our C# files into BattleOverviewMap.dll.
+    Bannerlord runs on .NET Framework 4.7.2, so we target that.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>BattleOverviewMap</AssemblyName>
+    <RootNamespace>BattleOverviewMap</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Bannerlord's game libraries (TaleWorlds.*), downloaded from NuGet so we don't copy game files. -->
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <!-- MCM's settings library. Compile-only: the MCM mod you installed provides it in game. -->
+    <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
+    <!-- Lets us build for .NET Framework on any computer. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Part of .NET itself: used to compress the terrain picture into a PNG. -->
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The game's UI uses the Vector2 type from its own System.Numerics.Vectors.dll (version 4.1.3.0),
+      not the one built into .NET Framework. We must compile against that exact DLL, or the game
+      reports "method not found" (Widget.get_Size). Package 4.4.0 contains it; compile-only.
+    -->
+    <PackageReference Include="System.Numerics.Vectors" Version="4.4.0" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <Reference Include="System.Numerics.Vectors">
+      <HintPath>$(PkgSystem_Numerics_Vectors)\lib\netstandard2.0\System.Numerics.Vectors.dll</HintPath>
+      <!-- "GameVectors" lets our code say exactly which Vector2 it means (see BattleMapWidget.cs). -->
+      <Aliases>GameVectors</Aliases>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- After building, put everything in ../dist/BattleOverviewMap, laid out exactly like a game module. -->
+  <Target Name="PackModule" AfterTargets="Build">
+    <PropertyGroup>
+      <ModuleOut>$(MSBuildProjectDirectory)\..\dist\BattleOverviewMap</ModuleOut>
+    </PropertyGroup>
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\Module\SubModule.xml" DestinationFolder="$(ModuleOut)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModuleOut)\bin\Win64_Shipping_Client" />
+    <ItemGroup>
+      <GuiFiles Include="$(MSBuildProjectDirectory)\..\Module\GUI\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GuiFiles)" DestinationFolder="$(ModuleOut)\GUI\%(RecursiveDir)" />
+  </Target>
+</Project>
