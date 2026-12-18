@@ -31,8 +31,8 @@ namespace PlayerReplyOptions
         // Our id for every AI Influence API call. Must stay the same forever.
         public const string ModId = "player_reply_options";
 
-        // How many options to ask for (at least 4). Becomes a setting in step 4.
-        private const int OptionCount = 4;
+        // How many options to ask for (MCM setting, at least 4).
+        private static int OptionCount => Settings.Current.OptionCount;
 
         private static ReplyOptionsLayer _layer;
 
@@ -84,7 +84,9 @@ namespace PlayerReplyOptions
                 ScreenManager.TryLoseFocus(_layer.Layer);       // ...but only when you click it
             }
             _layer.ViewModel.IsVisible = false;
-            Say($"Player Reply Options loaded (AI Influence API v{AIInfluenceApi.Version}). Ctrl+G: conversation starters, Ctrl+H: hide panel.");
+            Settings c = Settings.Current;
+            Say($"Player Reply Options loaded (AI Influence API v{AIInfluenceApi.Version}). " +
+                $"{Settings.Describe(c.StarterMod, c.StarterKey)}: conversation starters, {Settings.Describe(c.HideMod, c.HideKey)}: hide panel. Settings in Mod Options.");
         }
 
         public override void OnGameEnd(Game game)
@@ -103,22 +105,30 @@ namespace PlayerReplyOptions
                 catch (Exception e) { Say("[Reply Options] Error: " + e.Message); }
             }
 
-            // Ctrl+H: hide the panel.
-            bool ctrl = Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl);
-            if (ctrl && Input.IsKeyPressed(InputKey.H) && _layer != null)
+            Settings cfg = Settings.Current;
+            bool typing = _layer != null && _layer.ViewModel.IsTyping;   // don't fire hotkeys while typing a direction
+
+            // Hide hotkey (Ctrl+H by default).
+            if (!typing && _layer != null && _layer.ViewModel.IsVisible && Settings.Pressed(cfg.HideMod, cfg.HideKey))
                 HidePanel();
+
+            // Generate hotkey (Ctrl+R by default): same as the Generate button. If the panel is closed
+            // (for example "Show panel when an NPC speaks" is off), it opens it for the last NPC line first.
+            if (!typing && _layer != null && Settings.Pressed(cfg.GenerateMod, cfg.GenerateKey))
+            {
+                if (!_layer.ViewModel.IsVisible && _pendingLine != null)
+                    OpenWaiting($"Reply to {_pendingLine.SpeakerName}", $"{_pendingLine.SpeakerName} is waiting for your answer.", "Generate replies", clearGuidance: true);
+                if (_layer.ViewModel.IsVisible && _layer.ViewModel.CanGenerate)
+                    Generate();
+            }
 
             // Close the panel by itself when the conversation or scene it belongs to is over.
             if (_layer != null && _layer.ViewModel.IsVisible && ContextEnded())
                 HidePanel();
 
-            // Ctrl+G: conversation starters.
-            if (Campaign.Current != null && _layer != null &&
-                (Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl)) &&
-                Input.IsKeyPressed(InputKey.G))
-            {
+            // Conversation starters hotkey (Ctrl+G by default).
+            if (!typing && Campaign.Current != null && _layer != null && Settings.Pressed(cfg.StarterMod, cfg.StarterKey))
                 RequestStarters();
-            }
 
             // Player2 heartbeat, about once a minute, in the background.
             _heartbeatTimer += dt;
@@ -149,10 +159,20 @@ namespace PlayerReplyOptions
                 Place = line.Place,
             };
 
-            // Don't ask the AI yet: open the panel with a "Generate replies" button and wait for you.
             _pendingLine = line;
             _pendingStarter = null;
+            Settings cfg = Settings.Current;
+            if (!cfg.AutoShowPanel)
+            {
+                // Panel stays closed; if it was open, just reset it for the new line.
+                if (_layer.ViewModel.IsVisible)
+                    OpenWaiting($"Reply to {line.SpeakerName}", $"{line.SpeakerName} is waiting for your answer.", "Generate replies", clearGuidance: true);
+                return;
+            }
+
+            // Open the panel with a "Generate replies" button and wait for you (or generate right away if set in MCM).
             OpenWaiting($"Reply to {line.SpeakerName}", $"{line.SpeakerName} is waiting for your answer.", "Generate replies", clearGuidance: true);
+            if (cfg.AutoGenerate) Generate();
         }
 
         // Ctrl+G: open the panel for openers, again waiting for the button.
@@ -183,6 +203,7 @@ namespace PlayerReplyOptions
             vm.GenerateLabel = buttonLabel;
             vm.CanGenerate = true;
             if (clearGuidance) vm.Guidance = "";
+            vm.ApplySettings(Settings.Current);
             vm.IsVisible = true;
             RememberWhereOpened();
         }

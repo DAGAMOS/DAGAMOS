@@ -13,12 +13,12 @@
       <Children>
 
         <!-- Thin gold border (outer) around a dark panel (inner). Top right, above AI Influence's NPC card. -->
-        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="370"
-                   HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="20" MarginTop="80"
+        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="@PanelWidth"
+                   HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="@PanelRight" MarginTop="@PanelTop"
                    Sprite="BlankWhiteSquare_9" Color="#E4C59B66" StackLayout.LayoutMethod="VerticalTopToBottom">
           <Children>
             <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1"
-                       Sprite="BlankWhiteSquare_9" Color="#0E0B08F2" StackLayout.LayoutMethod="VerticalTopToBottom">
+                       Sprite="BlankWhiteSquare_9" Color="@BackColor" StackLayout.LayoutMethod="VerticalTopToBottom">
               <Children>
                 <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom"
                            MarginLeft="12" MarginRight="12" MarginTop="10" MarginBottom="10">
@@ -131,9 +131,9 @@
                     <!-- ===== Status + shortcuts ===== -->
                     <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="6" IsVisible="@HasStatus"
                                     Brush="Popup.Description.Text" Brush.FontSize="13" Brush.FontColor="#E4C59BFF" Brush.TextHorizontalAlignment="Left" Text="@Status" />
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="5"
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="5" IsVisible="@ShowHints"
                                 Brush="Popup.Description.Text" Brush.FontSize="11" Brush.FontColor="#6E675CFF" Brush.TextHorizontalAlignment="Right"
-                                Text="Ctrl+G  conversation starters    Ctrl+H  hide" />
+                                Text="@HintText" />
                   </Children>
                 </ListPanel>
               </Children>

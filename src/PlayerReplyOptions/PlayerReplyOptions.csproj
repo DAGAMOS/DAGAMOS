@@ -22,6 +22,8 @@
     <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Bannerlord.ReferenceAssemblies.SandBox" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
     <!-- Lets us build for .NET Framework on any computer. -->
+    <!-- Mod Configuration Menu (MCM): the in-game settings screen. Installed separately by the player. -->
+    <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 

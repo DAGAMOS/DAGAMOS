@@ -100,6 +100,32 @@ namespace PlayerReplyOptions
             set { if (value != _title) { _title = value; OnPropertyChangedWithValue(value); } }
         }
 
+        // ----- Layout from MCM settings (bound in the layout file) -----
+        private float _panelWidth = 370, _panelTop = 80, _panelRight = 20;
+        private string _hintText = "";
+        private bool _showHints = true;
+        private Color _backColor = Color.FromUint(0xF2080B0E);
+
+        [DataSourceProperty] public float PanelWidth { get => _panelWidth; set { if (value != _panelWidth) { _panelWidth = value; OnPropertyChangedWithValue(value); } } }
+        [DataSourceProperty] public float PanelTop { get => _panelTop; set { if (value != _panelTop) { _panelTop = value; OnPropertyChangedWithValue(value); } } }
+        [DataSourceProperty] public float PanelRight { get => _panelRight; set { if (value != _panelRight) { _panelRight = value; OnPropertyChangedWithValue(value); } } }
+        [DataSourceProperty] public bool ShowHints { get => _showHints; set { if (value != _showHints) { _showHints = value; OnPropertyChangedWithValue(value); } } }
+        [DataSourceProperty] public string HintText { get => _hintText; set { if (value != _hintText) { _hintText = value; OnPropertyChangedWithValue(value); } } }
+        [DataSourceProperty] public Color BackColor { get => _backColor; set { if (value != _backColor) { _backColor = value; OnPropertyChangedWithValue(value); } } }
+
+        public void ApplySettings(Settings c)
+        {
+            PanelWidth = c.PanelWidth;
+            PanelTop = c.PanelTop;
+            PanelRight = c.PanelRight;
+            ShowHints = c.ShowHints;
+            HintText = $"{Settings.Describe(c.GenerateMod, c.GenerateKey)}  generate    " +
+                       $"{Settings.Describe(c.StarterMod, c.StarterKey)}  starters    " +
+                       $"{Settings.Describe(c.HideMod, c.HideKey)}  hide";
+            // Dark brown-black; alpha from the opacity setting.
+            BackColor = new Color(0x0E / 255f, 0x0B / 255f, 0x08 / 255f, c.PanelOpacity / 100f);
+        }
+
         // Called by the close (X) button.
         public void ExecuteClose() => IsVisible = false;
 

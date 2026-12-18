@@ -16,11 +16,12 @@ Status: step 3, first working version of the options panel.
 - `StarterTarget.cs`: finds who you want to talk to for conversation starters (Ctrl+G).
 - `ContextBuilder.cs`: player description, scene and events context for the prompts.
 - `Module/player_description.txt`: optional extra notes. The main description comes from AI Influence's per-campaign `playerdescription.txt`.
+- `Settings.cs`: the MCM settings page (generation, context, panel, hotkeys).
 - `Json.cs`: small JSON helpers.
 
 ## Requirements
 - Mount & Blade II: Bannerlord 1.5.7 (Steam)
-- Harmony, UIExtenderEx and AI Influence 7.1.3+ (API 7)
+- Harmony, UIExtenderEx, MCM v5 and AI Influence 7.1.3+ (API 7)
 - Player2 app running
 
 ## How it's built

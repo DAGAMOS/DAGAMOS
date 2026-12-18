@@ -51,7 +51,7 @@ namespace PlayerReplyOptions
     internal static class ReplyGenerator
     {
         // How many earlier lines of the conversation we send as context.
-        private const int HistoryLines = 14;
+        private static int HistoryLines => Settings.Current.HistoryLines;
 
         public static ConversationSnapshot TakeSnapshot(NpcLine line, IReadOnlyList<string> ourOwnLog, int optionCount)
         {
@@ -59,7 +59,7 @@ namespace PlayerReplyOptions
             var snap = new ConversationSnapshot
             {
                 PlayerName = me?.Name?.ToString() ?? "the player",
-                PlayerDescription = ContextBuilder.DescribePlayer(me),
+                PlayerDescription = Settings.Current.IncludePlayer ? ContextBuilder.DescribePlayer(me) : "",
                 PlayerTraits = DescribeTraits(me),
                 NpcName = line.SpeakerName,
                 LastNpcLine = line.Text,
@@ -85,8 +85,10 @@ namespace PlayerReplyOptions
             }
             catch (Exception) { /* no data: use our own log */ }
 
-            snap.SceneContext = ContextBuilder.DescribeScene(line.SettlementId, line.Place, line.ListenerHeroIds, npcHero);
-            snap.EventsContext = ContextBuilder.DescribeEvents(npcHero, npc);
+            if (Settings.Current.IncludeScene)
+                snap.SceneContext = ContextBuilder.DescribeScene(line.SettlementId, line.Place, line.ListenerHeroIds, npcHero);
+            if (Settings.Current.IncludeEvents)
+                snap.EventsContext = ContextBuilder.DescribeEvents(npcHero, npc);
 
             if (history == null || history.Count == 0) history = ourOwnLog;
             snap.RecentLines = history.Skip(Math.Max(0, history.Count - HistoryLines)).ToList();
@@ -101,7 +103,7 @@ namespace PlayerReplyOptions
             {
                 IsStarter = true,
                 PlayerName = me?.Name?.ToString() ?? "the player",
-                PlayerDescription = ContextBuilder.DescribePlayer(me),
+                PlayerDescription = Settings.Current.IncludePlayer ? ContextBuilder.DescribePlayer(me) : "",
                 PlayerTraits = DescribeTraits(me),
                 NpcName = target.Name,
                 OptionCount = Math.Max(4, optionCount),
@@ -133,7 +135,8 @@ namespace PlayerReplyOptions
                     }
                 }
                 catch (Exception) { }
-                snap.EventsContext = ContextBuilder.DescribeEvents(h, npc);
+                if (Settings.Current.IncludeEvents)
+                    snap.EventsContext = ContextBuilder.DescribeEvents(h, npc);
 
                 // Have we really talked before? Ask AI Influence how many talks it counted with the player.
                 // (The game's own "has met" flag turns on the moment a conversation opens, so it can't be trusted here.)
@@ -144,7 +147,8 @@ namespace PlayerReplyOptions
                 }
                 catch (Exception) { }
             }
-            snap.SceneContext = ContextBuilder.DescribeScene(null, target.Place, null, target.Hero);
+            if (Settings.Current.IncludeScene)
+                snap.SceneContext = ContextBuilder.DescribeScene(null, target.Place, null, target.Hero);
 
             // Only real spoken lines count as a past conversation ([System: ...] and [Event: ...] notes don't),
             // and the greeting the NPC just said when the window opened doesn't either.
@@ -158,9 +162,21 @@ namespace PlayerReplyOptions
             return snap;
         }
 
+        // Length and format rules, from the MCM settings.
+        private static string LengthAndFormatRules()
+        {
+            Settings c = Settings.Current;
+            string rules = $"- Length: one paragraph at most (about {c.MaxWords} words max), no line breaks. Most should be shorter.\n";
+            rules += c.UseActions
+                ? "- Format: put actions or gestures between asterisks, then the spoken words without quotes, " +
+                  "e.g. *bows slightly* Well met, my lady. Actions are optional; use them only when they add something.\n"
+                : "- Format: spoken words only, without quotes and without actions in asterisks.\n";
+            return rules;
+        }
+
         // Safety net: one paragraph, no line breaks, and never longer than MaxReplyChars
         // (cut at the end of a sentence when possible).
-        private const int MaxReplyChars = 450;
+        private static int MaxReplyChars => Math.Max(200, Settings.Current.MaxWords * 8);
         private static string OneParagraph(string text)
         {
             string t = System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\s+", " ").Trim().Trim('"');
@@ -183,9 +199,7 @@ namespace PlayerReplyOptions
                 $"Write exactly {s.OptionCount} different replies the player could say next.\n" +
                 "Rules:\n" +
                 "- Each reply is spoken in first person by the player, in a medieval tone.\n" +
-                "- Length: one paragraph at most (about 60 words max), no line breaks. Most should be shorter.\n" +
-                "- Format: put actions or gestures between asterisks, then the spoken words without quotes, " +
-                "e.g. *bows slightly* Well met, my lady. Actions are optional; use them only when they add something.\n" +
+                LengthAndFormatRules() +
 
                 "- Write in the same language the NPC used.\n" +
                 "- Make the first reply fit the player's personality traits most closely.\n" +
@@ -238,9 +252,7 @@ namespace PlayerReplyOptions
                     : "- This is their FIRST conversation: they have never spoken before. Write introductions and " +
                       "first-meeting greetings. Do NOT refer to any past conversation, earlier meeting or shared history.\n") +
                 "- Each opener is spoken in first person by the player, in a medieval tone.\n" +
-                "- Length: one paragraph at most (about 60 words max), no line breaks. Most should be shorter.\n" +
-                "- Format: put actions or gestures between asterisks, then the spoken words without quotes, " +
-                "e.g. *bows slightly* Well met, my lady. Actions are optional; use them only when they add something.\n" +
+                LengthAndFormatRules() +
 
                 "- Fit the relationship: warmer if friendly, guarded or sharp if hostile.\n" +
                 "- Use the scene, the news and events, and the player's description when they are relevant " +
