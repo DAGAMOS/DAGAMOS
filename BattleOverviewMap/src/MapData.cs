@@ -64,7 +64,14 @@ namespace BattleOverviewMap
         public static bool HasCamera;
         public static float CameraU, CameraV;
 
-        public static TaleWorlds.Engine.Texture TerrainTexture;
+        // The terrain picture as raw pixels (built once per battle), and the texture made from
+        // it in the current map shape (remade when you change the shape or terrain setting).
+        public static byte[] TerrainPixels;
+        public static TaleWorlds.Engine.Texture DisplayTexture;
+        public static int DisplayKey = -1;
+
+        // True while the big map (the second key) is open.
+        public static bool BigMap;
 
         public static bool ToMap(float x, float y, out float u, out float v)
         {
@@ -81,10 +88,13 @@ namespace BattleOverviewMap
             Casualties.Clear();
             HasPlayer = false;
             HasCamera = false;
-            if (TerrainTexture != null)
+            BigMap = false;
+            TerrainPixels = null;
+            DisplayKey = -1;
+            if (DisplayTexture != null)
             {
-                TerrainTexture.ReleaseAfterNumberOfFrames(3);
-                TerrainTexture = null;
+                DisplayTexture.ReleaseAfterNumberOfFrames(3);
+                DisplayTexture = null;
             }
         }
     }

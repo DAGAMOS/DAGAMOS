@@ -29,6 +29,11 @@ namespace BattleOverviewMap
         [SettingPropertyGroup("General", GroupOrder = 0)]
         public Dropdown<string> ToggleKey { get; set; } = new Dropdown<string>(KeyNames, KeyNames.IndexOf("B"));
 
+        [SettingPropertyDropdown("Big map key", Order = 2, RequireRestart = false,
+            HintText = "Press this key to open a big map in the middle of the screen. Press again to go back.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public Dropdown<string> BigMapKey { get; set; } = new Dropdown<string>(KeyNames, KeyNames.IndexOf("N"));
+
         [SettingPropertyBool("Show while holding Alt", Order = 2, RequireRestart = false,
             HintText = "While you hold Left Alt, the map is shown even if you hid it.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
@@ -52,7 +57,7 @@ namespace BattleOverviewMap
         public Dropdown<string> Corner { get; set; } = new Dropdown<string>(CornerNames, 0);
 
         [SettingPropertyDropdown("Map shape", Order = 2, RequireRestart = false,
-            HintText = "Square with a frame, a circle, or a circle that fades out softly at the edges.")]
+            HintText = "Square with a frame, a circle, or a circle or square that fades out softly at the edges.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public Dropdown<string> MapShape { get; set; } = new Dropdown<string>(ShapeNames, 0);
 
@@ -102,7 +107,7 @@ namespace BattleOverviewMap
         // Order matters: BattleMapWidget reads the shape by its position in this list.
         internal static readonly List<string> ShapeNames = new List<string>
         {
-            "Square", "Circle", "Faded circle",
+            "Square", "Circle", "Faded circle", "Faded square",
         };
 
         internal static readonly List<string> CornerNames = new List<string>

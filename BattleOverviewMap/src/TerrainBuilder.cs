@@ -6,12 +6,16 @@ using TaleWorlds.MountAndBlade;
 
 namespace BattleOverviewMap
 {
-    // Works out which patch of the world the map shows, then paints a picture of the ground:
-    // it asks the game for the ground height on a grid, colors each point by height like a
-    // classic relief map, adds hill shading, and turns it into a texture the UI can draw.
+    // Works out which patch of the world the map shows, then paints a picture of it:
+    // ground colored by height with hill shading, water in blue, and buildings, walls, rocks
+    // and trees on top. The picture is kept as raw pixels (MapData.TerrainPixels); the view
+    // turns it into a texture in whatever map shape you picked.
     internal static class TerrainBuilder
     {
-        private const int Resolution = 320;   // The picture is 320 x 320 pixels.
+        public const int Resolution = 320;   // The picture is 320 x 320 pixels.
+
+        // What a spot on the map is covered by.
+        private enum Cover : byte { Ground, Water, Building, Wall, Rock, Other }
 
         // Pick the square of the world to show: the battle border plus a small margin.
         public static void ComputeWorldArea(Mission mission)
@@ -52,13 +56,14 @@ namespace BattleOverviewMap
             MapData.WorldSize = size;
         }
 
-        public static Texture Build(Mission mission, bool darkenOutside, bool showObjects)
+        // Returns the picture as red, green, blue, alpha bytes (Resolution x Resolution).
+        public static byte[] Build(Mission mission, bool darkenOutside, bool showObjects)
         {
             Scene scene = mission.Scene;
             int n = Resolution;
             float step = MapData.WorldSize / n;
 
-            // 1) Ask the game for the ground height at the center of every pixel.
+            // 1) Ground height and water depth at the center of every pixel.
             var heights = new float[n * n];
             var waterDepth = new float[n * n];   // 0 = dry land.
             float lo = float.MaxValue, hi = float.MinValue;
@@ -66,15 +71,13 @@ namespace BattleOverviewMap
             {
                 for (int px = 0; px < n; px++)
                 {
-                    float x = MapData.WorldMinX + (px + 0.5f) * step;
-                    float y = MapData.WorldMinY + MapData.WorldSize - (py + 0.5f) * step;   // Top row = north.
+                    WorldAt(px, py, step, out float x, out float y);
+                    int i = py * n + px;
                     float h = scene.GetTerrainHeight(new Vec2(x, y), false);
-                    heights[py * n + px] = h;
+                    heights[i] = h;
 
-                    // Is there water here (sea, lake, river) above the ground? How deep?
-                    float level = SafeWaterLevel(scene, x, y);
-                    float depth = level - h;
-                    if (depth > 0.05f && depth < 1000f) waterDepth[py * n + px] = depth;
+                    float depth = SafeWaterLevel(scene, x, y) - h;
+                    if (depth > 0.05f && depth < 1000f) waterDepth[i] = depth;
                     else
                     {
                         // Only dry land counts for the height colors, so the sea floor
@@ -87,85 +90,87 @@ namespace BattleOverviewMap
             if (lo > hi) { lo = 0f; hi = 1f; }
             float range = Math.Max(hi - lo, 1f);
 
-            // 1b) Buildings, walls, rocks, fences...: drop an invisible "ray" straight down onto each
-            // pixel. If it lands on something solid above the ground, that's an object, and we
-            // remember how tall it is.
+            // 2) Objects: shoot an invisible ray straight down onto each pixel. If it hits an
+            // object (not the ground), note how tall it is and what kind of thing it is,
+            // judging by the object's name in the scene (houses, walls, rocks...).
+            var cover = new Cover[n * n];
             var objectHeight = new float[n * n];
+            for (int i = 0; i < n * n; i++) if (waterDepth[i] > 0f) cover[i] = Cover.Water;
             if (showObjects)
             {
+                var kinds = new Dictionary<UIntPtr, Cover>();
                 for (int py = 0; py < n; py++)
                 {
                     for (int px = 0; px < n; px++)
                     {
                         int i = py * n + px;
                         if (waterDepth[i] > 0f) continue;   // Ships move, so we don't bake them in.
-                        float x = MapData.WorldMinX + (px + 0.5f) * step;
-                        float y = MapData.WorldMinY + MapData.WorldSize - (py + 0.5f) * step;
-                        float top = scene.GetGroundHeightAtPosition(new Vec3(x, y, heights[i] + 40f));
-                        float above = top - heights[i];
-                        if (above > 0.7f && above < 40f) objectHeight[i] = above;
+                        WorldAt(px, py, step, out float x, out float y);
+                        Vec3 from = new Vec3(x, y, heights[i] + 40f);
+                        Vec3 to = new Vec3(x, y, heights[i] - 1f);
+                        if (!scene.RayCastForClosestEntityOrTerrain(from, to, out float _, out Vec3 hit, out WeakGameEntity entity))
+                            continue;
+                        float above = hit.z - heights[i];
+                        if (!entity.IsValid || above < 0.5f || above > 40f) continue;
+                        objectHeight[i] = above;
+                        cover[i] = Classify(entity, above, kinds);
                     }
                 }
             }
 
-            // 2) Turn heights into colors.
+            // 3) Colors.
             var rgba = new byte[n * n * 4];
             for (int py = 0; py < n; py++)
             {
                 for (int px = 0; px < n; px++)
                 {
                     int i = py * n + px;
-                    float t = (heights[i] - lo) / range;
-                    HeightColor(t, out float r, out float g, out float b);
+                    float h = heights[i];
+                    float r, g, b, k = 1f;
+                    int il = py * n + Math.Max(px - 1, 0), ir = py * n + Math.Min(px + 1, n - 1);
+                    int iu = Math.Max(py - 1, 0) * n + px, id = Math.Min(py + 1, n - 1) * n + px;
 
-                    // Hill shading: light comes from the top-left, so slopes facing it are
-                    // brighter and slopes facing away are darker.
-                    float hl = heights[py * n + Math.Max(px - 1, 0)];
-                    float hr = heights[py * n + Math.Min(px + 1, n - 1)];
-                    float hu = heights[Math.Max(py - 1, 0) * n + px];
-                    float hd = heights[Math.Min(py + 1, n - 1) * n + px];
-                    float dx = (hr - hl) / (2f * step), dy = (hd - hu) / (2f * step);
-                    float shade = 1f + (-dx - dy) * 0.6f;
-                    shade = Math.Max(0.55f, Math.Min(1.35f, shade));
-
-                    // Contour line every 5 meters, drawn as a slightly darker pixel.
-                    float contour = 1f;
-                    if ((int)Math.Floor(heights[i] / 5f) != (int)Math.Floor(hr / 5f) ||
-                        (int)Math.Floor(heights[i] / 5f) != (int)Math.Floor(hd / 5f))
-                        contour = 0.85f;
-
-                    if (waterDepth[i] > 0f)
+                    switch (cover[i])
                     {
-                        // Water: light blue in the shallows, deep blue further out.
-                        float d = Math.Min(waterDepth[i] / 12f, 1f);
-                        r = 0.32f + (0.07f - 0.32f) * d;
-                        g = 0.55f + (0.20f - 0.55f) * d;
-                        b = 0.66f + (0.38f - 0.66f) * d;
-                        shade = 1f;
-                        // A pale line where water meets land.
-                        bool shore = waterDepth[py * n + Math.Max(px - 1, 0)] <= 0f || waterDepth[py * n + Math.Min(px + 1, n - 1)] <= 0f
-                                  || waterDepth[Math.Max(py - 1, 0) * n + px] <= 0f || waterDepth[Math.Min(py + 1, n - 1) * n + px] <= 0f;
-                        contour = shore ? 1.25f : 1f;
+                        case Cover.Water:
+                        {
+                            // Light blue in the shallows, deep blue further out, pale at the shore.
+                            float d = Math.Min(waterDepth[i] / 12f, 1f);
+                            r = 0.32f + (0.07f - 0.32f) * d;
+                            g = 0.55f + (0.20f - 0.55f) * d;
+                            b = 0.66f + (0.38f - 0.66f) * d;
+                            if (cover[il] != Cover.Water || cover[ir] != Cover.Water || cover[iu] != Cover.Water || cover[id] != Cover.Water)
+                                k = 1.25f;
+                            break;
+                        }
+                        case Cover.Ground:
+                        {
+                            HeightColor((h - lo) / range, out r, out g, out b);
+
+                            // Hill shading, light from the top-left (north-west): ground that rises
+                            // toward the east or the south faces the light and is brighter.
+                            float dx = (heights[ir] - heights[il]) / (2f * step);   // + = rises to the east.
+                            float dy = (heights[id] - heights[iu]) / (2f * step);   // + = rises to the south.
+                            k = Math.Max(0.55f, Math.Min(1.35f, 1f + (dx + dy) * 0.6f));
+
+                            // Contour line every 5 meters.
+                            if (Math.Floor(h / 5f) != Math.Floor(heights[ir] / 5f) || Math.Floor(h / 5f) != Math.Floor(heights[id] / 5f))
+                                k *= 0.85f;
+                            break;
+                        }
+                        default:
+                        {
+                            CoverColor(cover[i], objectHeight[i], out r, out g, out b);
+                            // A dark rim around each object makes its outline easy to read.
+                            if (cover[il] != cover[i] || cover[ir] != cover[i] || cover[iu] != cover[i] || cover[id] != cover[i])
+                                k = 0.55f;
+                            break;
+                        }
                     }
 
-                    float oh = objectHeight[i];
-                    if (oh > 0f)
-                    {
-                        // Objects are stone-grey; taller ones (roofs, towers) a bit lighter.
-                        // A dark rim where the object meets open ground makes shapes easy to read.
-                        float lift = Math.Min(oh / 12f, 1f);
-                        r = 0.42f + 0.25f * lift; g = 0.39f + 0.23f * lift; b = 0.35f + 0.20f * lift;
-                        bool edge = objectHeight[py * n + Math.Max(px - 1, 0)] <= 0f || objectHeight[py * n + Math.Min(px + 1, n - 1)] <= 0f
-                                 || objectHeight[Math.Max(py - 1, 0) * n + px] <= 0f || objectHeight[Math.Min(py + 1, n - 1) * n + px] <= 0f;
-                        shade = edge ? 0.55f : 1f;
-                        contour = 1f;
-                    }
-
-                    float k = shade * contour;
                     if (darkenOutside)
                     {
-                        float x = MapData.WorldMinX + (px + 0.5f) * step;
-                        float y = MapData.WorldMinY + MapData.WorldSize - (py + 0.5f) * step;
+                        WorldAt(px, py, step, out float x, out float y);
                         if (!mission.IsPositionInsideBoundaries(new Vec2(x, y))) k *= 0.45f;
                     }
 
@@ -177,12 +182,71 @@ namespace BattleOverviewMap
             }
 
             if (showObjects) PaintTrees(scene, rgba, n, step);
-
-            return CreateTexture("battle_overview_map_terrain", rgba, n, n);
+            return rgba;
         }
 
-        // Trees: we look through the scene's objects for ones named like trees and paint a dark
-        // green round treetop the size of the tree on the picture.
+        private static void WorldAt(int px, int py, float step, out float x, out float y)
+        {
+            x = MapData.WorldMinX + (px + 0.5f) * step;
+            y = MapData.WorldMinY + MapData.WorldSize - (py + 0.5f) * step;   // Top row = north.
+        }
+
+        // ---------- What kind of object is it? ----------
+
+        private static readonly string[] WallWords = { "wall", "tower", "gate", "castle", "fort", "battlement", "rampart", "palisade", "keep", "barrier", "siege" };
+        private static readonly string[] RockWords = { "rock", "cliff", "boulder", "stone", "mountain", "cave", "crag" };
+        private static readonly string[] BuildingWords = { "house", "building", "roof", "hut", "barn", "shack", "tent", "village", "town", "home", "stall", "shop", "temple", "church", "mosque", "inn", "tavern", "mill", "workshop", "stable", "shed" };
+
+        private static Cover Classify(WeakGameEntity entity, float height, Dictionary<UIntPtr, Cover> cache)
+        {
+            UIntPtr key = entity.Pointer;
+            if (cache.TryGetValue(key, out Cover known)) return known;
+
+            // Look at the object's own name and its parents' names (a wall piece may sit
+            // inside a "castle" group), and pick the first kind we recognise.
+            Cover kind = Cover.Other;
+            WeakGameEntity e = entity;
+            for (int depth = 0; depth < 6 && e.IsValid && kind == Cover.Other; depth++)
+            {
+                string name = (e.Name ?? "").ToLowerInvariant();
+                if (Contains(name, WallWords) && !name.Contains("house")) kind = Cover.Wall;
+                else if (Contains(name, BuildingWords)) kind = Cover.Building;
+                else if (Contains(name, RockWords)) kind = Cover.Rock;
+                e = e.Parent;
+            }
+            // Unknown but big: most likely a building.
+            if (kind == Cover.Other && height > 3.5f) kind = Cover.Building;
+
+            cache[key] = kind;
+            return kind;
+        }
+
+        private static bool Contains(string name, string[] words)
+        {
+            foreach (string w in words) if (name.Contains(w)) return true;
+            return false;
+        }
+
+        private static void CoverColor(Cover kind, float height, out float r, out float g, out float b)
+        {
+            float lift = Math.Min(height / 12f, 1f);   // Taller = a little lighter.
+            switch (kind)
+            {
+                case Cover.Building:   // Warm clay/roof-tile color.
+                    r = 0.62f + 0.15f * lift; g = 0.40f + 0.10f * lift; b = 0.30f + 0.06f * lift; break;
+                case Cover.Wall:       // Pale cut stone.
+                    r = 0.74f + 0.10f * lift; g = 0.72f + 0.10f * lift; b = 0.66f + 0.10f * lift; break;
+                case Cover.Rock:       // Dark grey-brown.
+                    r = 0.36f + 0.10f * lift; g = 0.33f + 0.09f * lift; b = 0.30f + 0.08f * lift; break;
+                default:               // Fences, carts, crates... neutral grey.
+                    r = 0.50f; g = 0.48f; b = 0.45f; break;
+            }
+        }
+
+        // ---------- Trees ----------
+
+        // We look through the scene's objects for ones named like trees and paint a dark
+        // green round treetop the size of the tree.
         private static void PaintTrees(Scene scene, byte[] rgba, int n, float step)
         {
             var entities = new List<GameEntity>();
@@ -208,10 +272,8 @@ namespace BattleOverviewMap
                         float dx = px + 0.5f - cx, dy = py + 0.5f - cy;
                         float d = (float)Math.Sqrt(dx * dx + dy * dy) / Math.Max(rp, 0.5f);
                         if (d > 1f) continue;
-                        // Darker toward the rim so neighbouring trees stay separate.
-                        float k = d > 0.75f ? 0.7f : 1f;
-                        int i = (py * n + px) * 4;
-                        Blend(rgba, i, 0.12f * k, 0.30f * k, 0.12f * k, 0.85f);
+                        float k = d > 0.75f ? 0.7f : 1f;   // Darker rim keeps neighbouring trees apart.
+                        Blend(rgba, (py * n + px) * 4, 0.12f * k, 0.30f * k, 0.12f * k, 0.85f);
                     }
             }
         }
@@ -222,6 +284,8 @@ namespace BattleOverviewMap
             rgba[i + 1] = ToByte(rgba[i + 1] / 255f * (1f - a) + g * a);
             rgba[i + 2] = ToByte(rgba[i + 2] / 255f * (1f - a) + b * a);
         }
+
+        // ---------- Helpers ----------
 
         // Asks the game for the water surface height at a point. Scenes without water may give
         // odd values or refuse, so anything strange counts as "no water".
@@ -268,6 +332,48 @@ namespace BattleOverviewMap
             Texture texture = Texture.CreateFromMemory(PngWriter.Encode(rgba, width, height));
             if (texture != null) texture.Name = name;
             return texture;
+        }
+
+        // ---------- Map shape ----------
+
+        // How solid the map is at (u, v) for the chosen shape: 0 = Square, 1 = Circle,
+        // 2 = Faded circle, 3 = Faded square. 1 = fully drawn, 0 = cut away.
+        public static float ShapeAlpha(int shape, float u, float v)
+        {
+            float dx = u - 0.5f, dy = v - 0.5f;
+            switch (shape)
+            {
+                case 1: return Clamp01((0.5f - (float)Math.Sqrt(dx * dx + dy * dy)) * 160f);          // Crisp circle edge.
+                case 2: return Smooth(Clamp01((0.5f - (float)Math.Sqrt(dx * dx + dy * dy)) / 0.22f)); // Soft wide fade.
+                case 3: return Smooth(Clamp01((0.5f - Math.Max(Math.Abs(dx), Math.Abs(dy))) / 0.15f));
+                default: return 1f;
+            }
+        }
+
+        private static float Clamp01(float v) => Math.Max(0f, Math.Min(1f, v));
+        private static float Smooth(float t) => t * t * (3f - 2f * t);
+
+        // Makes the texture the map actually shows: the terrain picture (or a plain dark
+        // background) with see-through edges cut in the chosen shape.
+        public static Texture MakeDisplayTexture(byte[] terrain, int shape)
+        {
+            int n = Resolution;
+            var rgba = new byte[n * n * 4];
+            for (int py = 0; py < n; py++)
+                for (int px = 0; px < n; px++)
+                {
+                    int i = (py * n + px) * 4;
+                    if (terrain != null)
+                    {
+                        rgba[i] = terrain[i]; rgba[i + 1] = terrain[i + 1]; rgba[i + 2] = terrain[i + 2];
+                    }
+                    else
+                    {
+                        rgba[i] = 41; rgba[i + 1] = 43; rgba[i + 2] = 38;
+                    }
+                    rgba[i + 3] = ToByte(ShapeAlpha(shape, (px + 0.5f) / n, (py + 0.5f) / n));
+                }
+            return CreateTexture("battle_overview_map_view", rgba, n, n);
         }
     }
 }

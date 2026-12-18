@@ -23,7 +23,6 @@ namespace BattleOverviewMap
     {
         private GauntletLayer _layer;
         private bool _toggledOn;
-        private bool _terrainBuilt;
 
         // A Gauntlet "movie" needs a data source, even though our widget doesn't use one.
         private class EmptyVM : ViewModel { }
@@ -101,19 +100,33 @@ namespace BattleOverviewMap
             if (!IsTyping())
             {
                 if (Enum.TryParse(s.ToggleKey?.SelectedValue, out InputKey key) && Input.IsKeyPressed(key))
+                {
                     _toggledOn = !_toggledOn;
+                    if (!_toggledOn) MapData.BigMap = false;
+                }
+                if (Enum.TryParse(s.BigMapKey?.SelectedValue, out InputKey bigKey) && Input.IsKeyPressed(bigKey))
+                    MapData.BigMap = !MapData.BigMap;
             }
             bool altHeld = s.ShowWhileAlt && Input.IsKeyDown(InputKey.LeftAlt);
-            bool visible = _toggledOn || altHeld;
+            bool visible = _toggledOn || altHeld || MapData.BigMap;
             MapData.Visible = visible;
             if (!visible) return;
 
             // The first time the map opens in this battle, paint the terrain (takes a moment).
-            if (!_terrainBuilt)
+            if (MapData.TerrainPixels == null)
             {
-                _terrainBuilt = true;
                 TerrainBuilder.ComputeWorldArea(Mission);
-                MapData.TerrainTexture = TerrainBuilder.Build(Mission, s.DarkenOutside, s.ShowObjects);
+                MapData.TerrainPixels = TerrainBuilder.Build(Mission, s.DarkenOutside, s.ShowObjects);
+            }
+
+            // (Re)make the texture when the map shape or the terrain on/off setting changes.
+            int shape = s.MapShape?.SelectedIndex ?? 0;
+            int displayKey = shape * 2 + (s.ShowTerrain ? 1 : 0);
+            if (displayKey != MapData.DisplayKey)
+            {
+                MapData.DisplayKey = displayKey;
+                MapData.DisplayTexture?.ReleaseAfterNumberOfFrames(3);
+                MapData.DisplayTexture = TerrainBuilder.MakeDisplayTexture(s.ShowTerrain ? MapData.TerrainPixels : null, shape);
             }
 
             UpdateDots(s);

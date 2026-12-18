@@ -27,21 +27,26 @@ namespace BattleOverviewMap
             // We stay "visible" to the UI system at all times (so this keeps running) and simply
             // draw nothing in OnRender while the map is switched off.
 
-            // Size and corner come from the settings, so changes apply right away.
-            SuggestedWidth = s.MapSize;
-            SuggestedHeight = s.MapSize;
-            int corner = s.Corner?.SelectedIndex ?? 0;
-            HorizontalAlignment = (corner == 1 || corner == 3) ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-            VerticalAlignment = (corner == 2 || corner == 3) ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+            if (MapData.BigMap && ParentWidget != null)
+            {
+                // Big map: centered, 90% of the screen height.
+                float big = ParentWidget.Size.Y * _inverseScaleToUse * 0.9f;
+                SuggestedWidth = big;
+                SuggestedHeight = big;
+                HorizontalAlignment = HorizontalAlignment.Center;
+                VerticalAlignment = VerticalAlignment.Center;
+            }
+            else
+            {
+                // Size and corner come from the settings, so changes apply right away.
+                SuggestedWidth = s.MapSize;
+                SuggestedHeight = s.MapSize;
+                int corner = s.Corner?.SelectedIndex ?? 0;
+                HorizontalAlignment = (corner == 1 || corner == 3) ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+                VerticalAlignment = (corner == 2 || corner == 3) ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+            }
             // Tucked right into the corner, so it takes as little space as possible.
             MarginTop = 0f; MarginBottom = 0f; MarginLeft = 0f; MarginRight = 0f;
-
-            // Map shape. The UI system can cut anything we draw to a circle ("circular clip");
-            // a wide soft edge on that circle gives the faded look.
-            int shape = s.MapShape?.SelectedIndex ?? 0;
-            CircularClipEnabled = shape != 0;
-            IsCircularClipRadiusHalfOfWidth = true;
-            CircularClipSmoothingRadius = shape == 2 ? s.MapSize * 0.18f : 1.5f;
         }
 
         protected override void OnRender(TwoDimensionContext twoDimensionContext, TwoDimensionDrawContext drawContext)
@@ -69,19 +74,18 @@ namespace BattleOverviewMap
             Shapes.EnsureCreated();
 
             float w = Size.X, h = Size.Y;            // Our size in screen pixels.
-            float alpha = s.Opacity * Context.ContextAlpha;
-            bool square = (s.MapShape?.SelectedIndex ?? 0) == 0;
+            float alpha = (MapData.BigMap ? Math.Max(s.Opacity, 0.9f) : s.Opacity) * Context.ContextAlpha;
+            int shape = s.MapShape?.SelectedIndex ?? 0;
 
-            // Background: in the square style a thin dark frame; round styles have no frame.
-            float border = square ? 2f * _scaleToUse : 0f;
-            if (square) Draw(drawContext, Shapes.Square, 0f, 0f, w, h, new Color(0.05f, 0.04f, 0.03f, 1f), alpha);
+            // Background: in the square style a thin dark frame. Round and faded styles have
+            // their see-through edges built into the picture itself.
+            float border = shape == 0 ? 2f * _scaleToUse : 0f;
+            if (shape == 0) Draw(drawContext, Shapes.Square, 0f, 0f, w, h, new Color(0.05f, 0.04f, 0.03f, 1f), alpha);
             float mx = border, my = border, mw = w - 2f * border, mh = h - 2f * border;
-            if (s.ShowTerrain && MapData.TerrainTexture != null)
-                Draw(drawContext, MapData.TerrainTexture, mx, my, mw, mh, Color.White, alpha);
-            else
-                Draw(drawContext, Shapes.Square, mx, my, mw, mh, new Color(0.16f, 0.17f, 0.15f, 1f), alpha);
+            if (MapData.DisplayTexture != null)
+                Draw(drawContext, MapData.DisplayTexture, mx, my, mw, mh, Color.White, alpha);
 
-            float dot = s.DotSize * _scaleToUse;
+            float dot = s.DotSize * _scaleToUse * (MapData.BigMap ? 1.4f : 1f);
             float pixelsPerMeter = mw / MapData.WorldSize;
 
             // Siege weapons and ships, under the soldiers (soldiers stand on ships).
@@ -90,7 +94,8 @@ namespace BattleOverviewMap
             {
                 MapObject o = objects[i];
                 float cx = mx + o.U * mw, cy = my + o.V * mh;
-                float a = o.Faded ? alpha * 0.45f : alpha;
+                float a = (o.Faded ? alpha * 0.45f : alpha) * TerrainBuilder.ShapeAlpha(shape, o.U, o.V);
+                if (a <= 0.01f) continue;
                 if (o.Kind == ObjectKind.Ship)
                 {
                     float len = Math.Max(o.LengthM * pixelsPerMeter, dot * 3f);
@@ -117,7 +122,8 @@ namespace BattleOverviewMap
                 Casualty c = fallen[i];
                 float t = Math.Min(c.Age / MapData.CasualtyFadeSeconds, 1f);
                 float size = dot * (c.Shape == UnitShape.Infantry ? 1f : 1.35f) * (1f + 0.8f * t);
-                float fade = alpha * (1f - t) * (1f - t);
+                float fade = alpha * (1f - t) * (1f - t) * TerrainBuilder.ShapeAlpha(shape, c.U, c.V);
+                if (fade <= 0.01f) continue;
                 NativeTexture pic = PictureFor(c.Shape);
                 float cx = mx + c.U * mw, cy = my + c.V * mh;
                 Draw(drawContext, pic, cx - size * 0.65f, cy - size * 0.65f, size * 1.3f, size * 1.3f,
@@ -133,10 +139,12 @@ namespace BattleOverviewMap
                 NativeTexture pic = PictureFor(d.Shape);
                 float size = dot * d.SizeScale * (d.Shape == UnitShape.Infantry ? 1f : 1.35f);
                 float cx = mx + d.U * mw, cy = my + d.V * mh;
+                float da = alpha * TerrainBuilder.ShapeAlpha(shape, d.U, d.V);
+                if (da <= 0.01f) continue;
                 // A dark outline (slightly larger black copy) makes colors readable on any ground.
                 Draw(drawContext, pic, cx - size * 0.65f, cy - size * 0.65f, size * 1.3f, size * 1.3f,
-                     new Color(0f, 0f, 0f, 0.7f), alpha);
-                Draw(drawContext, pic, cx - size / 2f, cy - size / 2f, size, size, d.Color, alpha);
+                     new Color(0f, 0f, 0f, 0.7f), da);
+                Draw(drawContext, pic, cx - size / 2f, cy - size / 2f, size, size, d.Color, da);
             }
 
             // The camera (only when you're not on the field yourself, e.g. dead or commanding).

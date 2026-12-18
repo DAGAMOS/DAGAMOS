@@ -2,10 +2,14 @@
 
 A minimap for Mount & Blade II: Bannerlord battles (built for game v1.5.7).
 
-- Press **B** (changeable) to show or hide the map, or **hold Left Alt** to peek at it.
+- The map opens by itself when a battle starts. Press **B** (changeable) to hide/show it, or **hold Left Alt** to peek.
+- Press **N** (changeable) for a big map in the middle of the screen.
+- Shapes: square, circle, faded circle or faded square.
 - The ground is colored by height (green low, tan and brown higher, pale on top), with hill shading
   and faint contour lines every 5 m. Ground outside the battle border is darker.
-- Dots: **blue** = your side, **green** = allies, **red** = enemies. Riders and heroes get bigger dots.
+- Water in blue (darker = deeper). Houses in clay red, walls in pale stone, rocks in dark grey, trees as green circles.
+- Units: **dot** = infantry, **triangle** = ranged, **diamond** = cavalry; **blue** = your side, **green** = allies, **red** = enemies.
+  Siege weapons are square markers, ships are boat shapes. Fallen soldiers flash briefly where they fell.
   You are the **white arrow**, pointing where you look. When you're dead or commanding from the sky,
   a white ring shows where the camera is.
 - Settings live in **Options > Mod Options > Battle Overview Map** (needs MCM): key, size, corner,
