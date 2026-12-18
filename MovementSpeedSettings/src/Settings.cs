@@ -69,13 +69,13 @@ namespace MovementSpeedSettings
         [SettingPropertyDropdown("Super sprint toggle key", Order = 1, RequireRestart = false,
             HintText = "Press this key in a scene to turn super sprint on or off.")]
         [SettingPropertyGroup("Super sprint", GroupOrder = 2)]
-        public Dropdown<string> SprintKey { get; set; } = new Dropdown<string>(KeyNames, KeyNames.IndexOf("N"));
+        public Dropdown<string> SprintKey { get; set; } = new Dropdown<string>(KeyNames, KeyNames.IndexOf("M"));
 
         // The keys you can choose from. The names match the game's own key names (TaleWorlds InputKey).
         // We leave out keys the game already uses for movement and fighting, like W, A, S, D, Space, E, Q.
         private static readonly List<string> KeyNames = new List<string>
         {
-            "B", "C", "G", "H", "J", "K", "L", "N", "O", "P", "T", "U", "V", "X", "Y", "Z",
+            "B", "C", "G", "H", "J", "K", "L", "M", "N", "O", "P", "T", "U", "V", "X", "Y", "Z",
             "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D0",
             "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
             "CapsLock", "Tab", "LeftAlt", "LeftControl", "RightControl", "RightShift",
