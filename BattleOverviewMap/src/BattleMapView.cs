@@ -5,6 +5,7 @@ using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.MountAndBlade.View;
 using TaleWorlds.MountAndBlade.View.MissionViews;
 using TaleWorlds.ScreenSystem;
 
@@ -14,6 +15,8 @@ namespace BattleOverviewMap
     //  - adds our UI layer (the map) to the battle screen,
     //  - listens for the show/hide key and Alt,
     //  - every frame, writes everyone's position into MapData for the widget to draw.
+    // [DefaultView] tells the game to put this view into every scene that has a 3D battle screen.
+    [DefaultView]
     public class BattleMapView : MissionView
     {
         private GauntletLayer _layer;
@@ -28,16 +31,27 @@ namespace BattleOverviewMap
             base.OnMissionScreenInitialize();
             MapData.Clear();
             _toggledOn = SubModule.CurrentSettings.ShowOnStart;
+            if (MissionScreen == null) return;   // Safety: no battle screen, no map.
 
-            // Order 100 puts the map above the 3D scene and below menus and pop-ups.
-            _layer = new GauntletLayer("BattleOverviewMap", 100);
-            _layer.LoadMovie("BattleOverviewMap", new EmptyVM());
-            MissionScreen.AddLayer(_layer);
+            try
+            {
+                // Order 100 puts the map above the 3D scene and below menus and pop-ups.
+                _layer = new GauntletLayer("BattleOverviewMap", 100);
+                _layer.LoadMovie("BattleOverviewMap", new EmptyVM());
+                MissionScreen.AddLayer(_layer);
+            }
+            catch (Exception e)
+            {
+                // If the map can't be set up, skip it for this battle instead of crashing the game.
+                _layer = null;
+                InformationManager.DisplayMessage(new InformationMessage(
+                    "Battle Overview Map could not start in this battle: " + e.Message, Colors.Red));
+            }
         }
 
         public override void OnMissionScreenFinalize()
         {
-            if (_layer != null)
+            if (_layer != null && MissionScreen != null)
             {
                 MissionScreen.RemoveLayer(_layer);
                 _layer = null;
@@ -71,7 +85,7 @@ namespace BattleOverviewMap
         private void Tick()
         {
             Settings s = SubModule.CurrentSettings;
-            if (_reportedError || !s.Enabled || Mission == null || !IsBattleMode(Mission.Mode)
+            if (_reportedError || _layer == null || !s.Enabled || Mission == null || !IsBattleMode(Mission.Mode)
                 || MissionScreen.IsPhotoModeEnabled)
             {
                 MapData.Visible = false;

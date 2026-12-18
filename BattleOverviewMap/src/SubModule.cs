@@ -10,12 +10,7 @@ namespace BattleOverviewMap
         private static Settings _fallback;
         public static Settings CurrentSettings => Settings.Instance ?? (_fallback ?? (_fallback = new Settings()));
 
-        // Called when any scene starts (battles, towns, tournaments...). We add our map to each;
-        // the map itself only shows up during actual fighting.
-        public override void OnMissionBehaviorInitialize(Mission mission)
-        {
-            base.OnMissionBehaviorInitialize(mission);
-            mission.AddMissionBehavior(new BattleMapView());
-        }
+        // Note: the map itself (BattleMapView) is added to every battle by the game, because it is
+        // marked [DefaultView]. Adding it ourselves happened too late for the battle screen to see it.
     }
 }
