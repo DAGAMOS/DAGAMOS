@@ -60,6 +60,7 @@ namespace BattleOverviewMap
 
             // 1) Ask the game for the ground height at the center of every pixel.
             var heights = new float[n * n];
+            var waterDepth = new float[n * n];   // 0 = dry land.
             float lo = float.MaxValue, hi = float.MinValue;
             for (int py = 0; py < n; py++)
             {
@@ -69,10 +70,21 @@ namespace BattleOverviewMap
                     float y = MapData.WorldMinY + MapData.WorldSize - (py + 0.5f) * step;   // Top row = north.
                     float h = scene.GetTerrainHeight(new Vec2(x, y), false);
                     heights[py * n + px] = h;
-                    if (h < lo) lo = h;
-                    if (h > hi) hi = h;
+
+                    // Is there water here (sea, lake, river) above the ground? How deep?
+                    float level = SafeWaterLevel(scene, x, y);
+                    float depth = level - h;
+                    if (depth > 0.05f && depth < 1000f) waterDepth[py * n + px] = depth;
+                    else
+                    {
+                        // Only dry land counts for the height colors, so the sea floor
+                        // doesn't squash all the land into one color.
+                        if (h < lo) lo = h;
+                        if (h > hi) hi = h;
+                    }
                 }
             }
+            if (lo > hi) { lo = 0f; hi = 1f; }
             float range = Math.Max(hi - lo, 1f);
 
             // 1b) Buildings, walls, rocks, fences...: drop an invisible "ray" straight down onto each
@@ -86,6 +98,7 @@ namespace BattleOverviewMap
                     for (int px = 0; px < n; px++)
                     {
                         int i = py * n + px;
+                        if (waterDepth[i] > 0f) continue;   // Ships move, so we don't bake them in.
                         float x = MapData.WorldMinX + (px + 0.5f) * step;
                         float y = MapData.WorldMinY + MapData.WorldSize - (py + 0.5f) * step;
                         float top = scene.GetGroundHeightAtPosition(new Vec3(x, y, heights[i] + 40f));
@@ -120,6 +133,20 @@ namespace BattleOverviewMap
                     if ((int)Math.Floor(heights[i] / 5f) != (int)Math.Floor(hr / 5f) ||
                         (int)Math.Floor(heights[i] / 5f) != (int)Math.Floor(hd / 5f))
                         contour = 0.85f;
+
+                    if (waterDepth[i] > 0f)
+                    {
+                        // Water: light blue in the shallows, deep blue further out.
+                        float d = Math.Min(waterDepth[i] / 12f, 1f);
+                        r = 0.32f + (0.07f - 0.32f) * d;
+                        g = 0.55f + (0.20f - 0.55f) * d;
+                        b = 0.66f + (0.38f - 0.66f) * d;
+                        shade = 1f;
+                        // A pale line where water meets land.
+                        bool shore = waterDepth[py * n + Math.Max(px - 1, 0)] <= 0f || waterDepth[py * n + Math.Min(px + 1, n - 1)] <= 0f
+                                  || waterDepth[Math.Max(py - 1, 0) * n + px] <= 0f || waterDepth[Math.Min(py + 1, n - 1) * n + px] <= 0f;
+                        contour = shore ? 1.25f : 1f;
+                    }
 
                     float oh = objectHeight[i];
                     if (oh > 0f)
@@ -194,6 +221,21 @@ namespace BattleOverviewMap
             rgba[i] = ToByte(rgba[i] / 255f * (1f - a) + r * a);
             rgba[i + 1] = ToByte(rgba[i + 1] / 255f * (1f - a) + g * a);
             rgba[i + 2] = ToByte(rgba[i + 2] / 255f * (1f - a) + b * a);
+        }
+
+        // Asks the game for the water surface height at a point. Scenes without water may give
+        // odd values or refuse, so anything strange counts as "no water".
+        private static float SafeWaterLevel(Scene scene, float x, float y)
+        {
+            try
+            {
+                float level = scene.GetWaterLevelAtPosition(new Vec2(x, y), false, true);
+                return float.IsNaN(level) || float.IsInfinity(level) ? float.MinValue : level;
+            }
+            catch
+            {
+                return float.MinValue;
+            }
         }
 
         // A relief-map palette: dark green lowlands, light green, tan, brown, pale rocky tops.

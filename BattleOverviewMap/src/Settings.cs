@@ -51,17 +51,22 @@ namespace BattleOverviewMap
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public Dropdown<string> Corner { get; set; } = new Dropdown<string>(CornerNames, 0);
 
-        [SettingPropertyFloatingInteger("Opacity", 0.2f, 1f, "0%", Order = 2, RequireRestart = false,
+        [SettingPropertyDropdown("Map shape", Order = 2, RequireRestart = false,
+            HintText = "Square with a frame, a circle, or a circle that fades out softly at the edges.")]
+        [SettingPropertyGroup("Look", GroupOrder = 1)]
+        public Dropdown<string> MapShape { get; set; } = new Dropdown<string>(ShapeNames, 0);
+
+        [SettingPropertyFloatingInteger("Opacity", 0.2f, 1f, "0%", Order = 3, RequireRestart = false,
             HintText = "How see-through the map is. 100% is fully solid.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public float Opacity { get; set; } = 0.5f;
 
-        [SettingPropertyFloatingInteger("Soldier dot size", 2f, 12f, "0.0", Order = 3, RequireRestart = false,
+        [SettingPropertyFloatingInteger("Soldier dot size", 2f, 12f, "0.0", Order = 4, RequireRestart = false,
             HintText = "Size of each soldier's dot on the map.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public float DotSize { get; set; } = 4f;
 
-        [SettingPropertyBool("Show terrain heights", Order = 4, RequireRestart = false,
+        [SettingPropertyBool("Show terrain heights", Order = 5, RequireRestart = false,
             HintText = "Color the ground by height (green low, brown and white high) with hill shading. Off = plain dark background.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public bool ShowTerrain { get; set; } = true;
@@ -71,7 +76,7 @@ namespace BattleOverviewMap
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public bool ShowObjects { get; set; } = true;
 
-        [SettingPropertyBool("Darken outside the battle border", Order = 5, RequireRestart = false,
+        [SettingPropertyBool("Darken outside the battle border", Order = 7, RequireRestart = false,
             HintText = "Darken the ground outside the battle's border. Takes effect from the next battle.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public bool DarkenOutside { get; set; } = true;
@@ -94,6 +99,12 @@ namespace BattleOverviewMap
         };
 
         // Order matters: BattleMapWidget reads the corner by its position in this list.
+        // Order matters: BattleMapWidget reads the shape by its position in this list.
+        internal static readonly List<string> ShapeNames = new List<string>
+        {
+            "Square", "Circle", "Faded circle",
+        };
+
         internal static readonly List<string> CornerNames = new List<string>
         {
             "Top right", "Top left", "Bottom right", "Bottom left",

@@ -3,12 +3,34 @@ using TaleWorlds.Library;
 
 namespace BattleOverviewMap
 {
-    // One soldier (or the player) as the map should draw it.
+    // Which little picture a soldier gets on the map.
+    internal enum UnitShape
+    {
+        Infantry,   // round dot
+        Ranged,     // triangle (archers, crossbowmen, javelin throwers on foot)
+        Cavalry,    // diamond (anyone on a horse or camel)
+    }
+
+    // One soldier as the map should draw it.
     internal struct MapDot
     {
         public float U, V;          // Position on the map: 0..1 from left, 0..1 from top.
         public Color Color;
-        public float SizeScale;     // 1 = normal soldier, bigger for riders and heroes.
+        public float SizeScale;     // 1 = normal soldier, bigger for heroes.
+        public UnitShape Shape;
+    }
+
+    internal enum ObjectKind { SiegeWeapon, Ship }
+
+    // A siege weapon (catapult, ballista, ram, siege tower...) or a ship.
+    internal struct MapObject
+    {
+        public ObjectKind Kind;
+        public float U, V;
+        public Color Color;
+        public float AngleDegrees;      // Which way it faces (ships).
+        public float LengthM, WidthM;   // Real size in meters (ships).
+        public bool Faded;              // Sinking ships / broken machines are drawn faded.
     }
 
     // The shared "whiteboard" between the battle (BattleMapView fills it every frame)
@@ -21,6 +43,7 @@ namespace BattleOverviewMap
         public static float WorldMinX, WorldMinY, WorldSize = 1f;
 
         public static readonly List<MapDot> Dots = new List<MapDot>(2048);
+        public static readonly List<MapObject> Objects = new List<MapObject>(64);
 
         // You: where you are and which way you're looking.
         public static bool HasPlayer;
@@ -43,6 +66,7 @@ namespace BattleOverviewMap
         {
             Visible = false;
             Dots.Clear();
+            Objects.Clear();
             HasPlayer = false;
             HasCamera = false;
             if (TerrainTexture != null)

@@ -4,11 +4,12 @@ using TaleWorlds.Engine;
 namespace BattleOverviewMap
 {
     // Small white pictures we tint with any color when drawing: a square (for the frame),
-    // a soft round dot (soldiers) and an arrow (you, pointing where you look).
+    // a round dot (infantry), a triangle (ranged), a diamond (cavalry), a boat hull (ships),
+    // a square frame (siege weapons) and an arrow (you, pointing where you look).
     // They're drawn by code once and kept for the whole game session.
     internal static class Shapes
     {
-        public static Texture Square, Dot, Arrow, Ring;
+        public static Texture Square, Dot, Arrow, Ring, Diamond, Triangle, Hull, Siege;
 
         public static void EnsureCreated()
         {
@@ -17,6 +18,15 @@ namespace BattleOverviewMap
             if (Ring == null) Ring = Make("bom_ring", 64, (x, y) =>
                 Math.Min(Disc(x, y, 0.96f), 1f - Disc(x, y, 0.80f)));
             if (Arrow == null) Arrow = Make("bom_arrow", 64, ArrowShape);
+            if (Diamond == null) Diamond = Make("bom_diamond", 32, (x, y) => Soft(0.95f - (Math.Abs(x) + Math.Abs(y)), 32));
+            if (Triangle == null) Triangle = Make("bom_triangle", 32, TriangleShape);
+            if (Hull == null) Hull = Make("bom_hull", 64, HullShape);
+            if (Siege == null) Siege = Make("bom_siege", 32, (x, y) =>
+            {
+                float m = Math.Max(Math.Abs(x), Math.Abs(y));
+                float frame = Math.Min(Soft(0.92f - m, 32), Soft(m - 0.55f, 32));
+                return Math.Max(frame, Disc(x, y, 0.3f));   // A square frame with a dot inside.
+            });
         }
 
         // x, y go from -1 to 1 across the picture. Returns how solid the pixel is (0..1).
@@ -25,6 +35,28 @@ namespace BattleOverviewMap
             float d = (float)Math.Sqrt(x * x + y * y);
             float edge = 2f / 32f;   // A little soft edge so dots look round, not jagged.
             return Math.Max(0f, Math.Min(1f, (radius - d) / edge + 0.5f));
+        }
+
+        // Turns "how far inside the edge" into a soft 0..1 edge, so shapes aren't jagged.
+        private static float Soft(float inside, int size) => Math.Max(0f, Math.Min(1f, inside * size / 2f + 0.5f));
+
+        // A solid triangle pointing up, for ranged soldiers.
+        private static float TriangleShape(float x, float y)
+        {
+            float t = (y + 0.9f) / 1.7f;                 // 0 at the tip, 1 at the base.
+            if (t < 0f || t > 1f) return 0f;
+            return Soft(0.95f * t - Math.Abs(x), 32);
+        }
+
+        // A boat seen from above: pointed bow at the top, rounded stern at the bottom.
+        // It's drawn stretched to the ship's real length and width.
+        private static float HullShape(float x, float y)
+        {
+            float half;
+            if (y < -0.2f) half = 0.95f * (float)Math.Sqrt(Math.Max(0f, (y + 1f) / 0.8f));   // Bow.
+            else if (y > 0.75f) half = 0.95f * (float)Math.Sqrt(Math.Max(0f, 1f - ((y - 0.75f) / 0.25f) * ((y - 0.75f) / 0.25f)));  // Stern.
+            else half = 0.95f;
+            return Soft(half - Math.Abs(x), 64);
         }
 
         // A triangle pointing up (towards the top of the picture).

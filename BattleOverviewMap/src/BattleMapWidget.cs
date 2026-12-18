@@ -2,6 +2,7 @@
 // type from the Vector2 built into .NET Framework. This picks the game's one.
 extern alias GameVectors;
 using Vector2 = GameVectors::System.Numerics.Vector2;
+using System;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
@@ -34,6 +35,13 @@ namespace BattleOverviewMap
             VerticalAlignment = (corner == 2 || corner == 3) ? VerticalAlignment.Bottom : VerticalAlignment.Top;
             // Tucked right into the corner, so it takes as little space as possible.
             MarginTop = 0f; MarginBottom = 0f; MarginLeft = 0f; MarginRight = 0f;
+
+            // Map shape. The UI system can cut anything we draw to a circle ("circular clip");
+            // a wide soft edge on that circle gives the faded look.
+            int shape = s.MapShape?.SelectedIndex ?? 0;
+            CircularClipEnabled = shape != 0;
+            IsCircularClipRadiusHalfOfWidth = true;
+            CircularClipSmoothingRadius = shape == 2 ? s.MapSize * 0.18f : 1.5f;
         }
 
         protected override void OnRender(TwoDimensionContext twoDimensionContext, TwoDimensionDrawContext drawContext)
@@ -44,7 +52,7 @@ namespace BattleOverviewMap
             {
                 RenderMap(drawContext);
             }
-            catch (System.Exception e)
+            catch (Exception e)
             {
                 // A drawing problem should never crash the game: switch the map off and say why.
                 _failed = true;
@@ -62,28 +70,59 @@ namespace BattleOverviewMap
 
             float w = Size.X, h = Size.Y;            // Our size in screen pixels.
             float alpha = s.Opacity * Context.ContextAlpha;
-            float border = 2f * _scaleToUse;
+            bool square = (s.MapShape?.SelectedIndex ?? 0) == 0;
 
-            // Frame + background.
-            Draw(drawContext, Shapes.Square, 0f, 0f, w, h, new Color(0.05f, 0.04f, 0.03f, 1f), alpha);
+            // Background: in the square style a thin dark frame; round styles have no frame.
+            float border = square ? 2f * _scaleToUse : 0f;
+            if (square) Draw(drawContext, Shapes.Square, 0f, 0f, w, h, new Color(0.05f, 0.04f, 0.03f, 1f), alpha);
             float mx = border, my = border, mw = w - 2f * border, mh = h - 2f * border;
             if (s.ShowTerrain && MapData.TerrainTexture != null)
                 Draw(drawContext, MapData.TerrainTexture, mx, my, mw, mh, Color.White, alpha);
             else
                 Draw(drawContext, Shapes.Square, mx, my, mw, mh, new Color(0.16f, 0.17f, 0.15f, 1f), alpha);
 
-            // Soldiers.
             float dot = s.DotSize * _scaleToUse;
+            float pixelsPerMeter = mw / MapData.WorldSize;
+
+            // Siege weapons and ships, under the soldiers (soldiers stand on ships).
+            var objects = MapData.Objects;
+            for (int i = 0; i < objects.Count; i++)
+            {
+                MapObject o = objects[i];
+                float cx = mx + o.U * mw, cy = my + o.V * mh;
+                float a = o.Faded ? alpha * 0.45f : alpha;
+                if (o.Kind == ObjectKind.Ship)
+                {
+                    float len = Math.Max(o.LengthM * pixelsPerMeter, dot * 3f);
+                    float wid = Math.Max(o.WidthM * pixelsPerMeter, dot * 1.2f);
+                    float rim = 1.5f * _scaleToUse;
+                    Draw(drawContext, Shapes.Hull, cx - wid / 2f - rim, cy - len / 2f - rim, wid + 2f * rim, len + 2f * rim,
+                         new Color(0.05f, 0.04f, 0.03f, 0.9f), a, o.AngleDegrees);
+                    Color hull = new Color(o.Color.Red * 0.55f + 0.25f, o.Color.Green * 0.55f + 0.2f, o.Color.Blue * 0.55f + 0.15f, 1f);
+                    Draw(drawContext, Shapes.Hull, cx - wid / 2f, cy - len / 2f, wid, len, hull, a, o.AngleDegrees);
+                }
+                else
+                {
+                    float size = dot * 2.6f;
+                    Draw(drawContext, Shapes.Siege, cx - size * 0.6f, cy - size * 0.6f, size * 1.2f, size * 1.2f,
+                         new Color(0f, 0f, 0f, 0.8f), a);
+                    Draw(drawContext, Shapes.Siege, cx - size / 2f, cy - size / 2f, size, size, o.Color, a);
+                }
+            }
+
+            // Soldiers: dot = infantry, triangle = ranged, diamond = cavalry.
             var dots = MapData.Dots;
             for (int i = 0; i < dots.Count; i++)
             {
                 MapDot d = dots[i];
-                float size = dot * d.SizeScale;
-                // A dark outline (slightly larger black dot) makes colors readable on any ground.
-                Draw(drawContext, Shapes.Dot, mx + d.U * mw - size * 0.65f, my + d.V * mh - size * 0.65f,
-                     size * 1.3f, size * 1.3f, new Color(0f, 0f, 0f, 0.7f), alpha);
-                Draw(drawContext, Shapes.Dot, mx + d.U * mw - size / 2f, my + d.V * mh - size / 2f,
-                     size, size, d.Color, alpha);
+                NativeTexture pic = d.Shape == UnitShape.Cavalry ? Shapes.Diamond
+                                  : d.Shape == UnitShape.Ranged ? Shapes.Triangle : Shapes.Dot;
+                float size = dot * d.SizeScale * (d.Shape == UnitShape.Infantry ? 1f : 1.35f);
+                float cx = mx + d.U * mw, cy = my + d.V * mh;
+                // A dark outline (slightly larger black copy) makes colors readable on any ground.
+                Draw(drawContext, pic, cx - size * 0.65f, cy - size * 0.65f, size * 1.3f, size * 1.3f,
+                     new Color(0f, 0f, 0f, 0.7f), alpha);
+                Draw(drawContext, pic, cx - size / 2f, cy - size / 2f, size, size, d.Color, alpha);
             }
 
             // The camera (only when you're not on the field yourself, e.g. dead or commanding).
@@ -125,6 +164,14 @@ namespace BattleOverviewMap
             material.Reset(uiTexture);
             material.Color = color;
             material.AlphaFactor = alpha;
+            if (drawContext.CircularMaskEnabled)
+            {
+                // Round map styles: cut this picture to the circle too.
+                material.CircularMaskingEnabled = true;
+                material.CircularMaskingCenter = drawContext.CircularMaskCenter;
+                material.CircularMaskingRadius = drawContext.CircularMaskRadius;
+                material.CircularMaskingSmoothingRadius = drawContext.CircularMaskSmoothingRadius;
+            }
 
             ImageDrawObject drawObject = ImageDrawObject.Create(in rect, in Vec2.Zero, in Vec2.One);
             drawObject.Scale = _scaleToUse;

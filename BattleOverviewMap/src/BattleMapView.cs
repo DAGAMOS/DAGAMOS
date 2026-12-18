@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using TaleWorlds.Engine;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
@@ -63,6 +65,7 @@ namespace BattleOverviewMap
         public override void OnMissionScreenTick(float dt)
         {
             base.OnMissionScreenTick(dt);
+            _lastDt = dt;
             try
             {
                 Tick();
@@ -81,6 +84,7 @@ namespace BattleOverviewMap
         }
 
         private bool _reportedError;
+        private float _lastDt;
 
         private void Tick()
         {
@@ -140,10 +144,15 @@ namespace BattleOverviewMap
                 {
                     U = u,
                     V = v,
-                    Color = ColorFor(agent, s),
-                    SizeScale = agent.IsHero ? 1.6f : agent.HasMount ? 1.3f : 1f,
+                    Color = ColorFor(agent.Team, s),
+                    SizeScale = agent.IsHero ? 1.5f : 1f,
+                    Shape = agent.HasMount ? UnitShape.Cavalry
+                          : agent.IsRangedCached ? UnitShape.Ranged
+                          : UnitShape.Infantry,
                 });
             }
+
+            UpdateObjects(s);
 
             // The camera, shown as a ring when you're not on the field.
             MapData.HasCamera = false;
@@ -155,14 +164,87 @@ namespace BattleOverviewMap
             }
         }
 
+        // ---------- Siege weapons and ships ----------
+
+        // Finding them means looking through every object in the battle, so we only do that
+        // once a second; in between we just read where the ones we found are now.
+        private readonly List<MissionObject> _trackedObjects = new List<MissionObject>();
+        private float _rescanTimer;
+
+        private void UpdateObjects(Settings s)
+        {
+            _rescanTimer -= _lastDt;
+            if (_rescanTimer <= 0f)
+            {
+                _rescanTimer = 1f;
+                _trackedObjects.Clear();
+                foreach (MissionObject obj in Mission.ActiveMissionObjects)
+                    if (obj is SiegeWeapon || IsShip(obj)) _trackedObjects.Add(obj);
+            }
+
+            MapData.Objects.Clear();
+            BattleSideEnum playerSide = Mission.PlayerTeam?.Side ?? BattleSideEnum.None;
+            foreach (MissionObject obj in _trackedObjects)
+            {
+                if (obj.IsDisabled) continue;
+                WeakGameEntity entity = obj.GameEntity;
+                if (!entity.IsValid) continue;
+                MatrixFrame frame = entity.GetGlobalFrame();
+                if (!MapData.ToMap(frame.origin.x, frame.origin.y, out float u, out float v)) continue;
+
+                if (obj is SiegeWeapon weapon)
+                {
+                    Color color = weapon.Side == BattleSideEnum.None ? Neutral
+                                : weapon.Side == playerSide ? YourTeam : Enemies;
+                    MapData.Objects.Add(new MapObject
+                    {
+                        Kind = ObjectKind.SiegeWeapon, U = u, V = v, Color = color, Faded = weapon.IsDestroyed,
+                    });
+                }
+                else
+                {
+                    // Ship size from its outline (bounding box), along its own forward direction.
+                    BoundingBox box = entity.GetLocalBoundingBox();
+                    float length = Math.Abs(box.max.y - box.min.y), width = Math.Abs(box.max.x - box.min.x);
+                    if (width > length) { float t = width; width = length; length = t; }
+                    Vec3 forward = frame.rotation.f;
+                    Team team = ReadShipTeam(obj);
+                    MapData.Objects.Add(new MapObject
+                    {
+                        Kind = ObjectKind.Ship, U = u, V = v,
+                        Color = team != null ? ColorFor(team, s) : Neutral,
+                        AngleDegrees = (float)(Math.Atan2(forward.x, forward.y) * 180.0 / Math.PI),
+                        LengthM = Math.Min(Math.Max(length, 8f), 90f),
+                        WidthM = Math.Min(Math.Max(width, 3f), 25f),
+                        Faded = ReadShipBool(obj, "IsSinking"),
+                    });
+                }
+            }
+        }
+
+        // Ships come from the War Sails (naval) expansion. We don't link to its code, so the map
+        // still works without it: we recognise ships by their type name and read their team by name.
+        private static bool IsShip(MissionObject obj) => obj.GetType().Name == "MissionShip";
+
+        private static Team ReadShipTeam(MissionObject ship)
+        {
+            try { return ship.GetType().GetProperty("Team")?.GetValue(ship) as Team; }
+            catch { return null; }
+        }
+
+        private static bool ReadShipBool(MissionObject ship, string property)
+        {
+            try { return ship.GetType().GetProperty(property)?.GetValue(ship) is bool b && b; }
+            catch { return false; }
+        }
+
         private static readonly Color YourTeam = new Color(0.30f, 0.60f, 1.00f, 1f);
         private static readonly Color Allies = new Color(0.35f, 0.85f, 0.35f, 1f);
         private static readonly Color Enemies = new Color(1.00f, 0.28f, 0.22f, 1f);
         private static readonly Color Neutral = new Color(0.85f, 0.85f, 0.85f, 1f);
 
-        private static Color ColorFor(Agent agent, Settings s)
+        private static Color ColorFor(Team team, Settings s)
         {
-            Team team = agent.Team;
             if (team == null) return Neutral;
             if (s.UseBannerColors)
             {
