@@ -124,11 +124,9 @@ namespace BattleOverviewMap
                 }
             }
 
-            // 2b) What the ground is made of. If the game can't tell us for a spot, we fall back
-            // to a palette that matches the scene's climate (desert, snow...) by its name.
+            // 2b) The ground's colors follow the scene's climate (desert sand, snow, steppe grass,
+            // green fields), worked out from the names of the scene and the things placed in it.
             Log("objects done");
-            var ground = naval ? null : new GroundMaterials(scene);
-            Log("ground materials ready");
             Climate climate = ClimateOf(mission);
             // Winter battles get snow on top of the normal ground.
             float snow = 0f;
@@ -162,14 +160,7 @@ namespace BattleOverviewMap
                         case Cover.Ground:
                         {
                             float t = (h - lo) / range;
-                            WorldAt(px, py, step, out float gx, out float gy);
-                            if (ground != null && GroundMaterials.ColorOf(ground.At(gx, gy), out r, out g, out b))
-                            {
-                                // Real ground color, a touch lighter on higher ground.
-                                float lift = 0.9f + 0.2f * t;
-                                r *= lift; g *= lift; b *= lift;
-                            }
-                            else HeightColor(t, climate, out r, out g, out b);
+                            HeightColor(t, climate, out r, out g, out b);
                             if (snow > 0.05f)
                             {
                                 float sn = snow * 0.85f;
@@ -364,15 +355,36 @@ namespace BattleOverviewMap
 
         private enum Climate { Temperate, Desert, Snow, Steppe }
 
-        // Guess the climate from the scene's name (e.g. "battle_terrain_desert_c").
+        // Guess the climate. Each scene object whose name hints at a region votes ("desert_rock",
+        // "aserai_house", "snow_pine", "steppe_grass"...), and the scene's own name counts a lot.
         private static Climate ClimateOf(Mission mission)
         {
-            string name = "";
-            try { name = (mission.SceneName ?? mission.Scene.GetName() ?? "").ToLowerInvariant(); } catch { }
-            if (name.Contains("desert") || name.Contains("aserai") || name.Contains("dune")) return Climate.Desert;
-            if (name.Contains("snow") || name.Contains("winter") || name.Contains("tundra")) return Climate.Snow;
-            if (name.Contains("steppe") || name.Contains("khuzait")) return Climate.Steppe;
-            return Climate.Temperate;
+            int desert = 0, snow = 0, steppe = 0, other = 0;
+            try
+            {
+                string scene = (mission.SceneName ?? "").ToLowerInvariant();
+                Vote(scene, 200, ref desert, ref snow, ref steppe, ref other);
+                var entities = new List<GameEntity>();
+                mission.Scene.GetEntities(ref entities);
+                foreach (GameEntity e in entities)
+                    Vote((e.Name ?? "").ToLowerInvariant(), 1, ref desert, ref snow, ref steppe, ref other);
+            }
+            catch { }
+            Log("climate votes: desert " + desert + ", snow " + snow + ", steppe " + steppe + ", other regions " + other);
+            int best = Math.Max(desert, Math.Max(snow, steppe));
+            if (best < 10 || best < other) return Climate.Temperate;
+            if (best == desert) return Climate.Desert;
+            if (best == snow) return Climate.Snow;
+            return Climate.Steppe;
+        }
+
+        private static void Vote(string name, int weight, ref int desert, ref int snow, ref int steppe, ref int other)
+        {
+            if (name.Length == 0) return;
+            if (name.Contains("desert") || name.Contains("aserai") || name.Contains("dune") || name.Contains("sand") || name.Contains("palm")) desert += weight;
+            else if (name.Contains("snow") || name.Contains("winter") || name.Contains("frozen") || name.Contains("tundra")) snow += weight;
+            else if (name.Contains("steppe") || name.Contains("khuzait") || name.Contains("yurt")) steppe += weight;
+            else if (name.Contains("battania") || name.Contains("vlandia") || name.Contains("empire") || name.Contains("sturgia") || name.Contains("forest")) other += weight;
         }
 
         private static void HeightColor(float t, Climate climate, out float r, out float g, out float b)

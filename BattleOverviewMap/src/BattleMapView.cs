@@ -186,6 +186,7 @@ namespace BattleOverviewMap
         private readonly List<MissionObject> _trackedObjects = new List<MissionObject>();
         private float _rescanTimer;
         private bool _loggedObjects, _loggedFirstObjectFrame;
+        private int _loggedCount = -1;
 
         private void UpdateObjects(Settings s)
         {
@@ -195,8 +196,14 @@ namespace BattleOverviewMap
                 _rescanTimer = 1f;
                 _trackedObjects.Clear();
                 foreach (MissionObject obj in Mission.ActiveMissionObjects)
-                    if (obj is SiegeWeapon || IsShip(obj)) _trackedObjects.Add(obj);
-                if (!_loggedObjects) { _loggedObjects = true; TerrainBuilder.Log("tracking " + _trackedObjects.Count + " siege weapons/ships"); }
+                    if (obj is SiegeWeapon) _trackedObjects.Add(obj);
+                AddShips(_trackedObjects);
+                if (_trackedObjects.Count != _loggedCount)
+                {
+                    _loggedCount = _trackedObjects.Count;
+                    TerrainBuilder.Log("tracking " + _trackedObjects.Count + " siege weapons/ships");
+                }
+                _loggedObjects = true;
             }
 
             if (_loggedObjects && !_loggedFirstObjectFrame) TerrainBuilder.Log("reading siege weapon/ship positions");
@@ -242,7 +249,22 @@ namespace BattleOverviewMap
 
         // Ships come from the War Sails (naval) expansion. We don't link to its code, so the map
         // still works without it: we recognise ships by their type name and read their team by name.
-        private static bool IsShip(MissionObject obj) => obj.GetType().Name == "MissionShip";
+        // The expansion keeps every ship in a list on its "NavalShipsLogic" helper; we read it by name.
+        private void AddShips(List<MissionObject> into)
+        {
+            try
+            {
+                foreach (MissionBehavior behavior in Mission.MissionBehaviors)
+                {
+                    if (behavior.GetType().Name != "NavalShipsLogic") continue;
+                    if (behavior.GetType().GetProperty("AllShips")?.GetValue(behavior) is System.Collections.IEnumerable ships)
+                        foreach (object ship in ships)
+                            if (ship is MissionObject mo) into.Add(mo);
+                    return;
+                }
+            }
+            catch { /* No naval expansion, or it changed: just no ships. */ }
+        }
 
         private static Team ReadShipTeam(MissionObject ship)
         {
