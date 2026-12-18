@@ -8,11 +8,11 @@ namespace MovementSpeedSettings
     {
         // The game calls this every time a "mission" starts. A mission is any 3D scene:
         // walking around a town, a battle, a tavern, a hideout, and so on.
-        // We add our speed changer to each one.
+        // We add our speed changer (SpeedBehavior) to each one.
         public override void OnMissionBehaviorInitialize(Mission mission)
         {
             base.OnMissionBehaviorInitialize(mission);
-            mission.AddMissionBehavior(new PlayerSpeedBehavior());
+            mission.AddMissionBehavior(new SpeedBehavior());
         }
     }
 }

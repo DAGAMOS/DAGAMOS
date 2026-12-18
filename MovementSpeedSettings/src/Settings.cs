@@ -21,32 +21,54 @@ namespace MovementSpeedSettings
         // A checkbox to turn the whole mod on or off without uninstalling it.
         [SettingPropertyBool("Enabled", Order = 0, RequireRestart = false,
             HintText = "Turn the speed changes on or off.")]
-        [SettingPropertyGroup("General")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
         public bool Enabled { get; set; } = true;
 
         // Each slider is a multiplier: 1.0 (shown as 100%) is the normal game speed,
         // 1.5 (150%) is half again as fast, 10 (1000%) is ten times as fast.
         [SettingPropertyFloatingInteger("Running speed", 0.25f, 10f, "0%", Order = 1, RequireRestart = false,
             HintText = "Your speed when moving normally (running). 100% is the game's normal speed.")]
-        [SettingPropertyGroup("Speeds")]
+        [SettingPropertyGroup("Your character", GroupOrder = 1)]
         public float RunSpeed { get; set; } = 1f;
 
         [SettingPropertyFloatingInteger("Crouching speed", 0.25f, 10f, "0%", Order = 2, RequireRestart = false,
             HintText = "Your speed while crouching. 100% is the game's normal speed.")]
-        [SettingPropertyGroup("Speeds")]
+        [SettingPropertyGroup("Your character", GroupOrder = 1)]
         public float CrouchSpeed { get; set; } = 1f;
+
+        // Horses. These change the horse's own top speed (the game's "MountSpeed").
+        [SettingPropertyFloatingInteger("Your horse's speed", 0.25f, 10f, "0%", Order = 0, RequireRestart = false,
+            HintText = "Top speed of the horse you're riding. 100% is the game's normal speed.")]
+        [SettingPropertyGroup("Horses", GroupOrder = 3)]
+        public float PlayerHorseSpeed { get; set; } = 1f;
+
+        [SettingPropertyBool("Super sprint on horseback", Order = 1, RequireRestart = false,
+            HintText = "When on, super sprint also speeds up your horse, using the super sprint speed.")]
+        [SettingPropertyGroup("Horses", GroupOrder = 3)]
+        public bool SprintOnHorse { get; set; } = true;
+
+        [SettingPropertyFloatingInteger("NPC horse speed", 0.25f, 10f, "0%", Order = 2, RequireRestart = false,
+            HintText = "Top speed of horses ridden by everyone else. 100% is the game's normal speed.")]
+        [SettingPropertyGroup("Horses", GroupOrder = 3)]
+        public float NpcHorseSpeed { get; set; } = 1f;
+
+        // Everyone who isn't you: companions, soldiers, enemies, townspeople.
+        [SettingPropertyFloatingInteger("NPC speed", 0.25f, 10f, "0%", Order = 0, RequireRestart = false,
+            HintText = "On-foot speed of every other character (allies, enemies, townspeople). 100% is the game's normal speed.")]
+        [SettingPropertyGroup("NPCs", GroupOrder = 4)]
+        public float NpcSpeed { get; set; } = 1f;
 
         // Super sprint: press the chosen key once to turn it on, again to turn it off.
         // While it's on, this speed replaces the running speed (crouching keeps its own speed).
         [SettingPropertyFloatingInteger("Super sprint speed", 1f, 10f, "0%", Order = 0, RequireRestart = false,
             HintText = "Your speed while super sprint is on. 100% is the game's normal speed.")]
-        [SettingPropertyGroup("Super sprint")]
+        [SettingPropertyGroup("Super sprint", GroupOrder = 2)]
         public float SprintSpeed { get; set; } = 3f;
 
         // A dropdown of keys to pick from. The number at the end (KeyNames.IndexOf...) picks the default.
         [SettingPropertyDropdown("Super sprint toggle key", Order = 1, RequireRestart = false,
             HintText = "Press this key in a scene to turn super sprint on or off.")]
-        [SettingPropertyGroup("Super sprint")]
+        [SettingPropertyGroup("Super sprint", GroupOrder = 2)]
         public Dropdown<string> SprintKey { get; set; } = new Dropdown<string>(KeyNames, KeyNames.IndexOf("N"));
 
         // The keys you can choose from. The names match the game's own key names (TaleWorlds InputKey).
