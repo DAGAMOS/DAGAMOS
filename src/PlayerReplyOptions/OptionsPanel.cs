@@ -90,8 +90,8 @@ namespace PlayerReplyOptions
         }
         [DataSourceProperty]
         public string DirectionHint => _isTyping
-            ? "Typing... press Enter when done."
-            : "Click the box to type. Leave it empty to let the AI choose.";
+            ? "Typing... Enter when done."
+            : "Click to type, or leave empty.";
 
         [DataSourceProperty]
         public string Title
