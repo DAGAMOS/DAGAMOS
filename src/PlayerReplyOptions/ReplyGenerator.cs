@@ -30,6 +30,19 @@ namespace PlayerReplyOptions
         public string LastNpcLine;
         public List<string> RecentLines = new List<string>();
         public int OptionCount;
+
+        // Conversation starters (no NPC line to answer yet).
+        public bool IsStarter;
+        public bool HasMet;
+        public string Relation;     // e.g. "friendly (relation 25)"
+    }
+
+    // Who you want to talk to, found by StarterTarget.Find().
+    internal sealed class TalkTarget
+    {
+        public string Name;
+        public Hero Hero;           // null for town residents and other non-heroes
+        public TalkPlace Place;
     }
 
     internal static class ReplyGenerator
@@ -72,9 +85,61 @@ namespace PlayerReplyOptions
             return snap;
         }
 
+        // Snapshot for conversation starters: greet someone new, or pick a past conversation back up.
+        public static ConversationSnapshot TakeStarterSnapshot(TalkTarget target, IReadOnlyList<string> ourOwnLog, int optionCount)
+        {
+            Hero me = Hero.MainHero;
+            var snap = new ConversationSnapshot
+            {
+                IsStarter = true,
+                PlayerName = me?.Name?.ToString() ?? "the player",
+                PlayerDescription = DescribePlayer(me),
+                PlayerTraits = DescribeTraits(me),
+                NpcName = target.Name,
+                OptionCount = Math.Max(4, optionCount),
+            };
+
+            IReadOnlyList<string> history = null;
+            if (target.Hero != null)
+            {
+                Hero h = target.Hero;
+                snap.HasMet = h.HasMet;
+                int rel = (int)h.GetRelationWithPlayer();
+                snap.Relation = (rel >= 20 ? "friendly" : rel <= -20 ? "hostile" : "neutral") + $" (relation {rel})";
+                var about = new List<string>();
+                if (h.Clan != null) about.Add($"of clan {h.Clan.Name}");
+                if (h.Culture != null) about.Add(h.Culture.Name.ToString());
+                if (h.Occupation != Occupation.NotAssigned) about.Add(h.Occupation.ToString().ToLowerInvariant());
+                if (about.Count > 0) snap.NpcName += $" ({string.Join(", ", about)})";
+
+                try
+                {
+                    if (AIInfluenceApi.IsReady)
+                    {
+                        NpcKnowledge npc = AIInfluenceApi.Npcs.Get(h.StringId);
+                        if (npc != null)
+                        {
+                            snap.NpcPersonality = npc.Personality;
+                            history = npc.ConversationHistory;
+                        }
+                    }
+                }
+                catch (Exception) { }
+            }
+
+            // Our own log: only lines that involve this person.
+            if (history == null || history.Count == 0)
+                history = ourOwnLog.Where(l => l.StartsWith(target.Name + ":") || l.StartsWith("Player:")).ToList();
+            if (history.Count > 0) snap.HasMet = true;
+            snap.RecentLines = history.Skip(Math.Max(0, history.Count - HistoryLines)).ToList();
+            return snap;
+        }
+
         // Background thread: ask Player2 and parse the answer. Throws on failure.
         public static List<ReplyOption> Generate(ConversationSnapshot s)
         {
+            if (s.IsStarter) return GenerateStarters(s);
+
             string system =
                 "You write reply options for the PLAYER's character in a Mount & Blade II: Bannerlord conversation. " +
                 "The NPC just finished speaking and is waiting for the player's answer. " +
@@ -106,6 +171,50 @@ namespace PlayerReplyOptions
 
             string answer = Player2Client.Complete(system, user.ToString());
             List<ReplyOption> options = Parse(answer);
+            if (options.Count == 0)
+                throw new Exception("Player2's answer had no options in it.");
+            return options;
+        }
+
+        private static List<ReplyOption> GenerateStarters(ConversationSnapshot s)
+        {
+            bool resume = s.RecentLines.Count > 0;
+            string system =
+                "You write conversation openers for the PLAYER's character in a Mount & Blade II: Bannerlord conversation. " +
+                "The player is about to speak first. " +
+                $"Write exactly {s.OptionCount} different things the player could say to start talking.\n" +
+                "Rules:\n" +
+                (resume
+                    ? "- They have talked before. Mix: picking up an earlier topic from the history, following up on something " +
+                      "the NPC said or promised, and bringing up a fresh topic (news, war, trade, a favor, a personal question).\n"
+                    : (s.HasMet
+                        ? "- They have met but have no recorded conversation. Mix greetings with reasons to talk.\n"
+                        : "- They have never met. Include introductions and greetings that fit a first meeting.\n")) +
+                "- Each opener is 1 or 2 sentences, spoken in first person by the player, in a medieval tone.\n" +
+                "- Fit the relationship: warmer if friendly, guarded or sharp if hostile.\n" +
+                "- Make the first opener fit the player's personality traits most closely; make the others clearly different " +
+                "in intent and tone. Avoid near-duplicates.\n" +
+                "- If there is conversation history, write in the language used there; otherwise in English.\n" +
+                "- 'tone' is a 1 to 3 word label in the same language, like \"Greeting\", \"Follow-up\" or \"New topic\".\n" +
+                "Answer with ONLY this JSON and nothing else:\n" +
+                "{\"options\":[{\"tone\":\"...\",\"text\":\"...\"}]}";
+
+            var user = new StringBuilder();
+            user.AppendLine($"Player character: {s.PlayerName}. {s.PlayerDescription}");
+            user.AppendLine($"Player personality traits: {s.PlayerTraits}");
+            user.AppendLine($"Wants to talk to: {s.NpcName}.");
+            user.AppendLine(s.HasMet ? "They have met before." : "They have never met.");
+            if (!string.IsNullOrEmpty(s.Relation)) user.AppendLine($"Relationship: {s.Relation}.");
+            if (!string.IsNullOrWhiteSpace(s.NpcPersonality))
+                user.AppendLine($"Their personality: {Trim(s.NpcPersonality, 600)}");
+            if (resume)
+            {
+                user.AppendLine("Earlier conversation (oldest first):");
+                foreach (string l in s.RecentLines) user.AppendLine(Trim(l, 500));
+            }
+            user.AppendLine($"Write {s.OptionCount} openers for {s.PlayerName}.");
+
+            List<ReplyOption> options = Parse(Player2Client.Complete(system, user.ToString()));
             if (options.Count == 0)
                 throw new Exception("Player2's answer had no options in it.");
             return options;

@@ -16,8 +16,17 @@
             <!-- Header row: title + close button -->
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44">
               <Children>
-                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="16" MarginRight="50"
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="16" MarginRight="180"
                             Brush="Conversation.HeaderText" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Text="@Title" />
+                <!-- "New topic": conversation starters instead of replies -->
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="36"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="52"
+                              Brush="ConversationItemBrush" Command.Click="ExecuteStarters">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                Brush="ConversationItem.Text" Brush.FontSize="16" Text="New topic" />
+                  </Children>
+                </ButtonWidget>
                 <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36"
                               HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8"
                               Brush="ConversationItemBrush" Command.Click="ExecuteClose">

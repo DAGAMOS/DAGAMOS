@@ -7,12 +7,16 @@
 //   -> a background task asks Player2 for options  ->  the answer is queued
 //   -> OnApplicationTick (next frame, main thread) puts the options on screen
 //   -> you click one  ->  OnOptionSelected sends it (scene) or copies it (dialogue window).
+//
+// Conversation starters: press Ctrl+G (or "New topic" on the panel) to get openers for whoever
+// you're facing: a greeting for someone new, or a way to pick a past conversation back up.
 
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using AIInfluence.Modding;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
@@ -44,6 +48,9 @@ namespace PlayerReplyOptions
         private static TalkPlace _place;
         private static string _speakerName;
 
+        // The last NPC who spoke to us, for conversation starters.
+        private static TalkTarget _lastSpeaker;
+
         private float _heartbeatTimer;
 
         protected override void OnSubModuleLoad()
@@ -61,10 +68,11 @@ namespace PlayerReplyOptions
             if (_layer == null)
             {
                 _layer = new ReplyOptionsLayer();
+                _layer.ViewModel.OnStartersRequested = RequestStarters;
                 ScreenManager.AddGlobalLayer(_layer, false);
             }
             _layer.ViewModel.IsVisible = false;
-            Say($"Player Reply Options loaded (AI Influence API v{AIInfluenceApi.Version}).");
+            Say($"Player Reply Options loaded (AI Influence API v{AIInfluenceApi.Version}). Ctrl+G: conversation starters.");
         }
 
         public override void OnGameEnd(Game game)
@@ -81,6 +89,14 @@ namespace PlayerReplyOptions
             {
                 try { work(); }
                 catch (Exception e) { Say("[Reply Options] Error: " + e.Message); }
+            }
+
+            // Ctrl+G: conversation starters.
+            if (Campaign.Current != null && _layer != null &&
+                (Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl)) &&
+                Input.IsKeyPressed(InputKey.G))
+            {
+                RequestStarters();
             }
 
             // Player2 heartbeat, about once a minute, in the background.
@@ -103,17 +119,44 @@ namespace PlayerReplyOptions
 
             _place = line.Place;
             _speakerName = line.SpeakerName;
-            int myId = ++_requestId;
+            _lastSpeaker = new TalkTarget
+            {
+                Name = line.SpeakerName,
+                Hero = line.SpeakerIsHero ? Hero.Find(line.SpeakerId) : null,
+                Place = line.Place,
+            };
 
-            // 1) Main thread: copy what we need and show the "thinking" state.
+            // Main thread: copy what we need, then ask in the background.
             ConversationSnapshot snapshot = ReplyGenerator.TakeSnapshot(line, OwnLog.ToArray(), OptionCount);
+            ShowOptions(snapshot, $"Reply to {line.SpeakerName}", "Thinking of replies...");
+        }
+
+        // Ctrl+G or "New topic": openers for whoever you're facing.
+        private static void RequestStarters()
+        {
+            TalkTarget target = StarterTarget.Find(_lastSpeaker);
+            if (target == null)
+            {
+                Say("[Reply Options] Nobody to talk to. Stand near someone or open a conversation first.");
+                return;
+            }
+            _place = target.Place;
+            _speakerName = target.Name;
+            ConversationSnapshot snapshot = ReplyGenerator.TakeStarterSnapshot(target, OwnLog.ToArray(), OptionCount);
+            ShowOptions(snapshot, $"Talk to {target.Name}", "Thinking of conversation starters...");
+        }
+
+        // Shows the panel in its "thinking" state, asks Player2 in the background,
+        // then fills in the options on the main thread.
+        private static void ShowOptions(ConversationSnapshot snapshot, string title, string thinking)
+        {
+            int myId = ++_requestId;
             ReplyOptionsVM vm = _layer.ViewModel;
             vm.Options.Clear();
-            vm.Title = $"Reply to {line.SpeakerName}";
-            vm.Status = "Thinking of replies...";
+            vm.Title = title;
+            vm.Status = thinking;
             vm.IsVisible = true;
 
-            // 2) Background: ask Player2. 3) Back on main thread: show results.
             Task.Run(() =>
             {
                 List<ReplyOption> options = null;
@@ -123,15 +166,15 @@ namespace PlayerReplyOptions
 
                 MainThreadQueue.Enqueue(() =>
                 {
-                    if (myId != _requestId) return;   // a newer line arrived meanwhile
-                    if (error != null) { vm.Status = "Couldn't get replies: " + error; return; }
+                    if (myId != _requestId) return;   // something newer happened meanwhile
+                    if (error != null) { vm.Status = "Couldn't get options: " + error; return; }
 
                     int n = 1;
                     foreach (ReplyOption o in options)
                         vm.Options.Add(new ReplyOptionVM(n++, o.Tone, o.Text, OnOptionSelected));
                     vm.Status = _place == TalkPlace.SceneCircle
-                        ? "Click a reply to say it."
-                        : "Click a reply to copy it, then paste it with Ctrl+V and send.";
+                        ? "Click one to say it."
+                        : "Click one to copy it, then paste it with Ctrl+V and send.";
                 });
             });
         }

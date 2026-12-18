@@ -13,6 +13,7 @@ Status: step 3, first working version of the options panel.
 - `ReplyGenerator.cs`: gathers your traits + recent lines and writes the request for Player2; parses the answer.
 - `Player2Client.cs`: the HTTP calls to the Player2 app (`127.0.0.1:4315`).
 - `OptionsPanel.cs` + `Module/GUI/Prefabs/PlayerReplyOptionsPanel.xml`: the on-screen panel (data + layout).
+- `StarterTarget.cs`: finds who you want to talk to for conversation starters (Ctrl+G or "New topic").
 - `Json.cs`: small JSON helpers.
 
 ## Requirements

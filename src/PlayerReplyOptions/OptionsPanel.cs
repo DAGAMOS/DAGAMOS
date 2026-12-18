@@ -63,6 +63,10 @@ namespace PlayerReplyOptions
 
         // Called by the close (X) button.
         public void ExecuteClose() => IsVisible = false;
+
+        // Called by the "New topic" button: asks for conversation starters instead of replies.
+        public Action OnStartersRequested;
+        public void ExecuteStarters() => OnStartersRequested?.Invoke();
     }
 
     // A "global layer" sits on top of every screen, so the panel shows both in the
