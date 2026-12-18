@@ -99,8 +99,7 @@ namespace PlayerReplyOptions
             }
             else s.Add("Out in the open countryside");
 
-            CampaignTime now = CampaignTime.Now;
-            s.Add(now.IsNightTime ? "it is night" : "it is daytime");
+            s.Insert(0, DescribeTime());
             s.Add(place == TalkPlace.SceneCircle ? "talking face to face in the street or hall" : "talking in a private conversation");
 
             if (npc != null && me != null && npc.MapFaction != null && me.MapFaction != null && npc.MapFaction != me.MapFaction)
@@ -116,6 +115,23 @@ namespace PlayerReplyOptions
             if (others.Count > 0) s.Add("also listening: " + string.Join(", ", others));
 
             return string.Join("; ", s) + ".";
+        }
+
+        // ---------- Time ----------
+        // e.g. "Time: late evening (about 21:00), autumn, year 1084"
+        public static string DescribeTime()
+        {
+            CampaignTime now = CampaignTime.Now;
+            int hour = (int)now.CurrentHourInDay;
+            string part =
+                hour < 5 ? "deep night" :
+                hour < 7 ? "dawn" :
+                hour < 11 ? "morning" :
+                hour < 14 ? "midday" :
+                hour < 18 ? "afternoon" :
+                hour < 20 ? "evening, around sunset" :
+                hour < 23 ? "late evening, after dark" : "night";
+            return $"Time: {part} (about {hour:00}:00), {now.GetSeasonOfYear.ToString().ToLowerInvariant()}, year {now.GetYear}";
         }
 
         // ---------- Events, mood and trust ----------

@@ -194,6 +194,7 @@ namespace PlayerReplyOptions
                 "- Stay consistent with what was already said. Don't invent big facts about the player.\n" +
                 "- Use the scene, the news and events, and the player's description when they are relevant " +
                 "(for example: mention the war, the siege, a recent battle, the NPC's mood). Don't force them in.\n" +
+                "- Respect the time of day: no 'good morning' at night, and late at night people are tired or wary.\n" +
 
                 "- 'tone' is a 1 to 2 word label in the same language, like \"Honorable\" or \"Cunning\".\n" +
                 "Answer with ONLY this JSON and nothing else:\n" +
@@ -205,7 +206,7 @@ namespace PlayerReplyOptions
             user.AppendLine($"Talking to: {s.NpcName}.");
             if (!string.IsNullOrWhiteSpace(s.NpcPersonality))
                 user.AppendLine($"{s.NpcName}'s personality: {Trim(s.NpcPersonality, 600)}");
-            if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene: {s.SceneContext}");
+            if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene and time of day: {s.SceneContext}");
             if (!string.IsNullOrWhiteSpace(s.EventsContext)) user.AppendLine($"What {s.NpcName} knows and feels:\n{s.EventsContext}");
             if (s.RecentLines.Count > 0)
             {
@@ -244,6 +245,7 @@ namespace PlayerReplyOptions
                 "- Fit the relationship: warmer if friendly, guarded or sharp if hostile.\n" +
                 "- Use the scene, the news and events, and the player's description when they are relevant " +
                 "(for example: mention the war, the siege, a recent battle, the NPC's mood). Don't force them in.\n" +
+                "- Respect the time of day: no 'good morning' at night, and late at night people are tired or wary.\n" +
 
                 "- Make the first opener fit the player's personality traits most closely; make the others clearly different " +
                 "in intent and tone. Avoid near-duplicates.\n" +
@@ -260,7 +262,7 @@ namespace PlayerReplyOptions
             if (!string.IsNullOrEmpty(s.Relation)) user.AppendLine($"Relationship: {s.Relation}.");
             if (!string.IsNullOrWhiteSpace(s.NpcPersonality))
                 user.AppendLine($"Their personality: {Trim(s.NpcPersonality, 600)}");
-            if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene: {s.SceneContext}");
+            if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene and time of day: {s.SceneContext}");
             if (!string.IsNullOrWhiteSpace(s.EventsContext)) user.AppendLine($"What {s.NpcName} knows and feels:\n{s.EventsContext}");
             if (resume)
             {

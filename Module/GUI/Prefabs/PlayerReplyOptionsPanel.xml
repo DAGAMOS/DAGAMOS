@@ -5,7 +5,7 @@
   - Brushes (Popup.*, ConversationItem*) are the game's own, so it looks native.
   - The panel is a stack of ListPanels with HeightSizePolicy="CoverChildren", so it is only as tall as its content.
 
-  Layout, top to bottom: header, direction box, action row, options, status + shortcut hints.
+  Layout, top to bottom: header, direction box, Generate button, options, status + shortcut hints.
 -->
 <Prefab>
   <Window>
@@ -85,14 +85,6 @@
                                         Brush="Popup.Button.Text" Brush.FontSize="15" Text="@GenerateLabel" />
                           </Children>
                         </ButtonWidget>
-                        <!-- Secondary: New topic (conversation starters) -->
-                        <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="105" SuggestedHeight="32" MarginLeft="6"
-                                      Brush="Popup.Cancel.Button" Command.Click="ExecuteStarters" DoNotPassEventsToChildren="true">
-                          <Children>
-                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                                        Brush="Popup.Button.Text" Brush.FontSize="14" Text="New topic" />
-                          </Children>
-                        </ButtonWidget>
                       </Children>
                     </ListPanel>
 
@@ -100,7 +92,7 @@
                     <ListPanel DataSource="{Options}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="2"
                                StackLayout.LayoutMethod="VerticalTopToBottom">
                       <ItemTemplate>
-                        <!-- One card: click the text to copy it, or "Send" to send it as is. -->
+                        <!-- One card: click it to copy the line. -->
                         <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="5" StackLayout.LayoutMethod="HorizontalLeftToRight">
                           <Children>
                             <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
@@ -131,14 +123,6 @@
                                 </ListPanel>
                               </Children>
                             </ButtonWidget>
-                            <!-- Send as is -->
-                            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="52" SuggestedHeight="28" MarginLeft="4" VerticalAlignment="Center"
-                                          Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteSend" DoNotPassEventsToChildren="true">
-                              <Children>
-                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                                            Brush="Popup.Button.Text" Brush.FontSize="12" Text="Send" />
-                              </Children>
-                            </ButtonWidget>
                           </Children>
                         </ListPanel>
                       </ItemTemplate>
@@ -149,7 +133,7 @@
                                     Brush="Popup.Description.Text" Brush.FontSize="13" Brush.FontColor="#E4C59BFF" Brush.TextHorizontalAlignment="Left" Text="@Status" />
                     <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="5"
                                 Brush="Popup.Description.Text" Brush.FontSize="11" Brush.FontColor="#6E675CFF" Brush.TextHorizontalAlignment="Right"
-                                Text="Ctrl+G  new topic    Ctrl+H  hide" />
+                                Text="Ctrl+G  conversation starters    Ctrl+H  hide" />
                   </Children>
                 </ListPanel>
               </Children>

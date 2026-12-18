@@ -9,7 +9,7 @@
 //   -> OnApplicationTick (next frame, main thread) puts the options on screen
 //   -> you click one  ->  OnOptionSelected sends it (scene) or copies it (dialogue window).
 //
-// Conversation starters: press Ctrl+G (or "New topic" on the panel) to get openers for whoever
+// Conversation starters: press Ctrl+G to get openers for whoever
 // you're facing: a greeting for someone new, or a way to pick a past conversation back up.
 
 using System;
@@ -79,7 +79,6 @@ namespace PlayerReplyOptions
             if (_layer == null)
             {
                 _layer = new ReplyOptionsLayer();
-                _layer.ViewModel.OnStartersRequested = RequestStarters;
                 _layer.ViewModel.OnGenerateRequested = Generate;
                 ScreenManager.AddGlobalLayer(_layer, true);   // focusable, so you can type in the direction box
                 ScreenManager.TryLoseFocus(_layer.Layer);       // ...but only when you click it
@@ -98,7 +97,6 @@ namespace PlayerReplyOptions
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
-            AutoSend.Tick();
             while (MainThreadQueue.TryDequeue(out Action work))
             {
                 try { work(); }
@@ -157,7 +155,7 @@ namespace PlayerReplyOptions
             OpenWaiting($"Reply to {line.SpeakerName}", $"{line.SpeakerName} is waiting for your answer.", "Generate replies", clearGuidance: true);
         }
 
-        // Ctrl+G or "New topic": open the panel for openers, again waiting for the button.
+        // Ctrl+G: open the panel for openers, again waiting for the button.
         private static void RequestStarters()
         {
             TalkTarget target = StarterTarget.Find(_lastSpeaker);
@@ -239,8 +237,8 @@ namespace PlayerReplyOptions
 
                     int n = 1;
                     foreach (ReplyOption o in options)
-                        vm.Options.Add(new ReplyOptionVM(n++, o.Tone, o.Text, OnOptionSelected, OnOptionSend));
-                    vm.Status = "Click a reply to copy it, or Send to send it as is.";
+                        vm.Options.Add(new ReplyOptionVM(n++, o.Tone, o.Text, OnOptionSelected));
+                    vm.Status = "Click a reply to copy it, then paste it with Ctrl+V.";
                 });
             });
         }
@@ -281,28 +279,6 @@ namespace PlayerReplyOptions
         {
             Input.SetClipboardText(text);
             _layer.ViewModel.Status = "Copied! Paste it with Ctrl+V, edit if you like, and send.";
-        }
-
-        // You clicked "Send" on an option card: send it as is.
-        private static void OnOptionSend(string text)
-        {
-            // Scene: the API says it for you.
-            if (_place == TalkPlace.SceneCircle && AIInfluenceApi.Scene.SubmitPlayerLine(ModId, text))
-            {
-                HidePanel();
-                return;
-            }
-
-            // Dialogue window: paste + Enter into AI Influence's Talk box, if it's open.
-            if (AutoSend.TextBoxIsOpen())
-            {
-                AutoSend.Start(text);
-                HidePanel();
-                return;
-            }
-
-            Input.SetClipboardText(text);
-            _layer.ViewModel.Status = "Open \"Talk\" first, then press Send again. (It's copied too, so Ctrl+V works.)";
         }
 
         private static string[] LogFor(string key) =>
