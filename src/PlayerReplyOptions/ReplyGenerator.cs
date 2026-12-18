@@ -30,6 +30,8 @@ namespace PlayerReplyOptions
         public string LastNpcLine;
         public List<string> RecentLines = new List<string>();
         public int OptionCount;
+        public string SceneContext;    // where, when, who else is there
+        public string EventsContext;   // news, recent events, mood, trust
 
         // Conversation starters (no NPC line to answer yet).
         public bool IsStarter;
@@ -56,7 +58,7 @@ namespace PlayerReplyOptions
             var snap = new ConversationSnapshot
             {
                 PlayerName = me?.Name?.ToString() ?? "the player",
-                PlayerDescription = DescribePlayer(me),
+                PlayerDescription = ContextBuilder.DescribePlayer(me),
                 PlayerTraits = DescribeTraits(me),
                 NpcName = line.SpeakerName,
                 LastNpcLine = line.Text,
@@ -66,11 +68,13 @@ namespace PlayerReplyOptions
             // Prefer AI Influence's own memory of this conversation; fall back to the lines we logged ourselves
             // (residents in towns often have no AI Influence data).
             IReadOnlyList<string> history = null;
+            Hero npcHero = line.SpeakerIsHero ? Hero.Find(line.SpeakerId) : null;
+            NpcKnowledge npc = null;
             try
             {
                 if (AIInfluenceApi.IsReady && line.SpeakerIsHero)
                 {
-                    NpcKnowledge npc = AIInfluenceApi.Npcs.Get(line.SpeakerId);
+                    npc = AIInfluenceApi.Npcs.Get(line.SpeakerId);
                     if (npc != null)
                     {
                         snap.NpcPersonality = npc.Personality;
@@ -79,6 +83,9 @@ namespace PlayerReplyOptions
                 }
             }
             catch (Exception) { /* no data: use our own log */ }
+
+            snap.SceneContext = ContextBuilder.DescribeScene(line.SettlementId, line.Place, line.ListenerHeroIds, npcHero);
+            snap.EventsContext = ContextBuilder.DescribeEvents(npcHero, npc);
 
             if (history == null || history.Count == 0) history = ourOwnLog;
             snap.RecentLines = history.Skip(Math.Max(0, history.Count - HistoryLines)).ToList();
@@ -93,7 +100,7 @@ namespace PlayerReplyOptions
             {
                 IsStarter = true,
                 PlayerName = me?.Name?.ToString() ?? "the player",
-                PlayerDescription = DescribePlayer(me),
+                PlayerDescription = ContextBuilder.DescribePlayer(me),
                 PlayerTraits = DescribeTraits(me),
                 NpcName = target.Name,
                 OptionCount = Math.Max(4, optionCount),
@@ -112,11 +119,12 @@ namespace PlayerReplyOptions
                 if (h.Occupation != Occupation.NotAssigned) about.Add(h.Occupation.ToString().ToLowerInvariant());
                 if (about.Count > 0) snap.NpcName += $" ({string.Join(", ", about)})";
 
+                NpcKnowledge npc = null;
                 try
                 {
                     if (AIInfluenceApi.IsReady)
                     {
-                        NpcKnowledge npc = AIInfluenceApi.Npcs.Get(h.StringId);
+                        npc = AIInfluenceApi.Npcs.Get(h.StringId);
                         if (npc != null)
                         {
                             snap.NpcPersonality = npc.Personality;
@@ -125,7 +133,9 @@ namespace PlayerReplyOptions
                     }
                 }
                 catch (Exception) { }
+                snap.EventsContext = ContextBuilder.DescribeEvents(h, npc);
             }
+            snap.SceneContext = ContextBuilder.DescribeScene(null, target.Place, null, target.Hero);
 
             // Our own log: only lines that involve this person.
             if (history == null || history.Count == 0)
@@ -151,6 +161,9 @@ namespace PlayerReplyOptions
                 "- Make the others clearly different in intent and tone (for example: diplomatic, bold or threatening, " +
                 "curious or probing, humorous, generous, cunning). Avoid near-duplicates.\n" +
                 "- Stay consistent with what was already said. Don't invent big facts about the player.\n" +
+                "- Use the scene, the news and events, and the player's description when they are relevant " +
+                "(for example: mention the war, the siege, a recent battle, the NPC's mood). Don't force them in.\n" +
+
                 "- 'tone' is a 1 to 2 word label in the same language, like \"Honorable\" or \"Cunning\".\n" +
                 "Answer with ONLY this JSON and nothing else:\n" +
                 "{\"options\":[{\"tone\":\"...\",\"text\":\"...\"}]}";
@@ -161,6 +174,8 @@ namespace PlayerReplyOptions
             user.AppendLine($"Talking to: {s.NpcName}.");
             if (!string.IsNullOrWhiteSpace(s.NpcPersonality))
                 user.AppendLine($"{s.NpcName}'s personality: {Trim(s.NpcPersonality, 600)}");
+            if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene: {s.SceneContext}");
+            if (!string.IsNullOrWhiteSpace(s.EventsContext)) user.AppendLine($"What {s.NpcName} knows and feels:\n{s.EventsContext}");
             if (s.RecentLines.Count > 0)
             {
                 user.AppendLine("Conversation so far (oldest first):");
@@ -192,6 +207,9 @@ namespace PlayerReplyOptions
                         : "- They have never met. Include introductions and greetings that fit a first meeting.\n")) +
                 "- Each opener is 1 or 2 sentences, spoken in first person by the player, in a medieval tone.\n" +
                 "- Fit the relationship: warmer if friendly, guarded or sharp if hostile.\n" +
+                "- Use the scene, the news and events, and the player's description when they are relevant " +
+                "(for example: mention the war, the siege, a recent battle, the NPC's mood). Don't force them in.\n" +
+
                 "- Make the first opener fit the player's personality traits most closely; make the others clearly different " +
                 "in intent and tone. Avoid near-duplicates.\n" +
                 "- If there is conversation history, write in the language used there; otherwise in English.\n" +
@@ -207,6 +225,8 @@ namespace PlayerReplyOptions
             if (!string.IsNullOrEmpty(s.Relation)) user.AppendLine($"Relationship: {s.Relation}.");
             if (!string.IsNullOrWhiteSpace(s.NpcPersonality))
                 user.AppendLine($"Their personality: {Trim(s.NpcPersonality, 600)}");
+            if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene: {s.SceneContext}");
+            if (!string.IsNullOrWhiteSpace(s.EventsContext)) user.AppendLine($"What {s.NpcName} knows and feels:\n{s.EventsContext}");
             if (resume)
             {
                 user.AppendLine("Earlier conversation (oldest first):");
@@ -241,17 +261,6 @@ namespace PlayerReplyOptions
                 }
             }
             return result;
-        }
-
-        private static string DescribePlayer(Hero me)
-        {
-            if (me == null) return "";
-            var parts = new List<string>();
-            if (me.Culture != null) parts.Add($"Culture: {me.Culture.Name}");
-            if (me.Clan != null) parts.Add($"Clan: {me.Clan.Name}");
-            if (me.Clan?.Kingdom != null) parts.Add($"Kingdom: {me.Clan.Kingdom.Name}");
-            parts.Add(me.IsFemale ? "Woman" : "Man");
-            return string.Join(". ", parts) + ".";
         }
 
         // Bannerlord traits go from -2 to +2. We turn them into words the AI understands.
