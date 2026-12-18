@@ -20,6 +20,15 @@ namespace BattleOverviewMap
         public UnitShape Shape;
     }
 
+    // A soldier who just fell: their symbol grows a little and fades out at that spot.
+    internal struct Casualty
+    {
+        public float U, V;
+        public Color Color;
+        public UnitShape Shape;
+        public float Age;           // Seconds since they fell.
+    }
+
     internal enum ObjectKind { SiegeWeapon, Ship }
 
     // A siege weapon (catapult, ballista, ram, siege tower...) or a ship.
@@ -44,6 +53,8 @@ namespace BattleOverviewMap
 
         public static readonly List<MapDot> Dots = new List<MapDot>(2048);
         public static readonly List<MapObject> Objects = new List<MapObject>(64);
+        public static readonly List<Casualty> Casualties = new List<Casualty>(256);
+        public const float CasualtyFadeSeconds = 1.2f;
 
         // You: where you are and which way you're looking.
         public static bool HasPlayer;
@@ -67,6 +78,7 @@ namespace BattleOverviewMap
             Visible = false;
             Dots.Clear();
             Objects.Clear();
+            Casualties.Clear();
             HasPlayer = false;
             HasCamera = false;
             if (TerrainTexture != null)

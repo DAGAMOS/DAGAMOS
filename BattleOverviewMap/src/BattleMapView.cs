@@ -89,6 +89,7 @@ namespace BattleOverviewMap
         private void Tick()
         {
             Settings s = SubModule.CurrentSettings;
+            AgeCasualties(_lastDt);   // Even while hidden, so old ones don't flash when you reopen it.
             if (_reportedError || _layer == null || !s.Enabled || Mission == null || !IsBattleMode(Mission.Mode)
                 || MissionScreen.IsPhotoModeEnabled)
             {
@@ -236,6 +237,44 @@ namespace BattleOverviewMap
         {
             try { return ship.GetType().GetProperty(property)?.GetValue(ship) is bool b && b; }
             catch { return false; }
+        }
+
+        // ---------- Casualties ----------
+
+        // The game calls this whenever someone leaves the battle. If they died or were knocked
+        // out, we remember where, so the map can flash their symbol there.
+        public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
+        {
+            base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
+            try
+            {
+                if (affectedAgent == null || affectedAgent.IsMount || affectedAgent.IsMainAgent) return;
+                if (agentState != AgentState.Killed && agentState != AgentState.Unconscious) return;
+                Vec3 p = affectedAgent.Position;
+                if (!MapData.ToMap(p.x, p.y, out float u, out float v)) return;
+                if (MapData.Casualties.Count > 400) MapData.Casualties.RemoveAt(0);
+                MapData.Casualties.Add(new Casualty
+                {
+                    U = u, V = v,
+                    Color = ColorFor(affectedAgent.Team, SubModule.CurrentSettings),
+                    Shape = affectedAgent.HasMount ? UnitShape.Cavalry
+                          : affectedAgent.IsRangedCached ? UnitShape.Ranged : UnitShape.Infantry,
+                });
+            }
+            catch { /* Never let the map break the battle. */ }
+        }
+
+        // Ages each casualty and drops the ones that have finished fading.
+        private static void AgeCasualties(float dt)
+        {
+            var list = MapData.Casualties;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                Casualty c = list[i];
+                c.Age += dt;
+                if (c.Age >= MapData.CasualtyFadeSeconds) list.RemoveAt(i);
+                else list[i] = c;
+            }
         }
 
         private static readonly Color YourTeam = new Color(0.30f, 0.60f, 1.00f, 1f);

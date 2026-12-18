@@ -110,13 +110,27 @@ namespace BattleOverviewMap
                 }
             }
 
+            // Casualties: the fallen soldier's symbol grows to 1.8x and fades out.
+            var fallen = MapData.Casualties;
+            for (int i = 0; i < fallen.Count; i++)
+            {
+                Casualty c = fallen[i];
+                float t = Math.Min(c.Age / MapData.CasualtyFadeSeconds, 1f);
+                float size = dot * (c.Shape == UnitShape.Infantry ? 1f : 1.35f) * (1f + 0.8f * t);
+                float fade = alpha * (1f - t) * (1f - t);
+                NativeTexture pic = PictureFor(c.Shape);
+                float cx = mx + c.U * mw, cy = my + c.V * mh;
+                Draw(drawContext, pic, cx - size * 0.65f, cy - size * 0.65f, size * 1.3f, size * 1.3f,
+                     new Color(0f, 0f, 0f, 0.7f), fade);
+                Draw(drawContext, pic, cx - size / 2f, cy - size / 2f, size, size, c.Color, fade);
+            }
+
             // Soldiers: dot = infantry, triangle = ranged, diamond = cavalry.
             var dots = MapData.Dots;
             for (int i = 0; i < dots.Count; i++)
             {
                 MapDot d = dots[i];
-                NativeTexture pic = d.Shape == UnitShape.Cavalry ? Shapes.Diamond
-                                  : d.Shape == UnitShape.Ranged ? Shapes.Triangle : Shapes.Dot;
+                NativeTexture pic = PictureFor(d.Shape);
                 float size = dot * d.SizeScale * (d.Shape == UnitShape.Infantry ? 1f : 1.35f);
                 float cx = mx + d.U * mw, cy = my + d.V * mh;
                 // A dark outline (slightly larger black copy) makes colors readable on any ground.
@@ -144,6 +158,9 @@ namespace BattleOverviewMap
                      new Color(1f, 1f, 1f, 1f), alpha, MapData.PlayerAngleDegrees);
             }
         }
+
+        private static NativeTexture PictureFor(UnitShape shape) =>
+            shape == UnitShape.Cavalry ? Shapes.Diamond : shape == UnitShape.Ranged ? Shapes.Triangle : Shapes.Dot;
 
         // Draws a picture inside this widget at (x, y) with size (w, h), all in screen pixels
         // measured from our top-left corner. Optional rotation (degrees, clockwise) about its center.
