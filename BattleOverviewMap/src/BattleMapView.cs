@@ -167,6 +167,7 @@ namespace BattleOverviewMap
             }
 
             UpdateObjects(s);
+            if (_loggedObjects && !_loggedFirstObjectFrame) { _loggedFirstObjectFrame = true; TerrainBuilder.Log("first map frame ready"); }
 
             // The camera, shown as a ring when you're not on the field.
             MapData.HasCamera = false;
@@ -184,6 +185,7 @@ namespace BattleOverviewMap
         // once a second; in between we just read where the ones we found are now.
         private readonly List<MissionObject> _trackedObjects = new List<MissionObject>();
         private float _rescanTimer;
+        private bool _loggedObjects, _loggedFirstObjectFrame;
 
         private void UpdateObjects(Settings s)
         {
@@ -194,8 +196,10 @@ namespace BattleOverviewMap
                 _trackedObjects.Clear();
                 foreach (MissionObject obj in Mission.ActiveMissionObjects)
                     if (obj is SiegeWeapon || IsShip(obj)) _trackedObjects.Add(obj);
+                if (!_loggedObjects) { _loggedObjects = true; TerrainBuilder.Log("tracking " + _trackedObjects.Count + " siege weapons/ships"); }
             }
 
+            if (_loggedObjects && !_loggedFirstObjectFrame) TerrainBuilder.Log("reading siege weapon/ship positions");
             MapData.Objects.Clear();
             BattleSideEnum playerSide = Mission.PlayerTeam?.Side ?? BattleSideEnum.None;
             foreach (MissionObject obj in _trackedObjects)

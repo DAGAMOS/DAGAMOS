@@ -63,6 +63,11 @@ namespace BattleOverviewMap
             int n = Resolution;
             float step = MapData.WorldSize / n;
 
+            // Sea battles (War Sails) use a different water system. In those we ask about water
+            // the same way the expansion itself does, and skip the ground-material lookup.
+            bool naval = IsNaval(mission);
+            Log("building map picture (naval: " + naval + ", scene: " + mission.SceneName + ")");
+
             // 1) Ground height and water depth at the center of every pixel.
             var heights = new float[n * n];
             var waterDepth = new float[n * n];   // 0 = dry land.
@@ -76,7 +81,7 @@ namespace BattleOverviewMap
                     float h = scene.GetTerrainHeight(new Vec2(x, y), false);
                     heights[i] = h;
 
-                    float depth = SafeWaterLevel(scene, x, y) - h;
+                    float depth = SafeWaterLevel(scene, x, y, naval) - h;
                     if (depth > 0.05f && depth < 1000f) waterDepth[i] = depth;
                     else
                     {
@@ -93,6 +98,7 @@ namespace BattleOverviewMap
             // 2) Objects: shoot an invisible ray straight down onto each pixel. If it hits an
             // object (not the ground), note how tall it is and what kind of thing it is,
             // judging by the object's name in the scene (houses, walls, rocks...).
+            Log("heights and water done");
             var cover = new Cover[n * n];
             var objectHeight = new float[n * n];
             for (int i = 0; i < n * n; i++) if (waterDepth[i] > 0f) cover[i] = Cover.Water;
@@ -120,7 +126,9 @@ namespace BattleOverviewMap
 
             // 2b) What the ground is made of. If the game can't tell us for a spot, we fall back
             // to a palette that matches the scene's climate (desert, snow...) by its name.
-            var ground = new GroundMaterials(scene);
+            Log("objects done");
+            var ground = naval ? null : new GroundMaterials(scene);
+            Log("ground materials ready");
             Climate climate = ClimateOf(mission);
             // Winter battles get snow on top of the normal ground.
             float snow = 0f;
@@ -155,7 +163,7 @@ namespace BattleOverviewMap
                         {
                             float t = (h - lo) / range;
                             WorldAt(px, py, step, out float gx, out float gy);
-                            if (GroundMaterials.ColorOf(ground.At(gx, gy), out r, out g, out b))
+                            if (ground != null && GroundMaterials.ColorOf(ground.At(gx, gy), out r, out g, out b))
                             {
                                 // Real ground color, a touch lighter on higher ground.
                                 float lift = 0.9f + 0.2f * t;
@@ -202,9 +210,28 @@ namespace BattleOverviewMap
                 }
             }
 
+            Log("colors done");
             if (showObjects) PaintTrees(scene, rgba, n, step);
+            Log("map picture finished");
             return rgba;
         }
+
+        private static bool IsNaval(Mission mission)
+        {
+            try
+            {
+                string name = (mission.SceneName ?? "").ToLowerInvariant();
+                if (name.Contains("naval") || name.Contains("sea") || name.Contains("ocean") || name.Contains("ship")) return true;
+                foreach (MissionObject o in mission.ActiveMissionObjects)
+                    if (o.GetType().Name == "MissionShip") return true;
+            }
+            catch { }
+            return false;
+        }
+
+        // Writes a line to the game's own log (rgl_log_*.txt in ProgramData). If the game ever
+        // crashes while building the map, the last line tells us which step it was.
+        public static void Log(string message) => Debug.Print("[BattleOverviewMap] " + message);
 
         private static void WorldAt(int px, int py, float step, out float x, out float y)
         {
@@ -310,11 +337,12 @@ namespace BattleOverviewMap
 
         // Asks the game for the water surface height at a point. Scenes without water may give
         // odd values or refuse, so anything strange counts as "no water".
-        private static float SafeWaterLevel(Scene scene, float x, float y)
+        private static float SafeWaterLevel(Scene scene, float x, float y, bool naval)
         {
             try
             {
-                float level = scene.GetWaterLevelAtPosition(new Vec2(x, y), false, true);
+                // Land maps: also check lakes/rivers placed as objects. Sea maps: plain query.
+                float level = scene.GetWaterLevelAtPosition(new Vec2(x, y), false, !naval);
                 return float.IsNaN(level) || float.IsInfinity(level) ? float.MinValue : level;
             }
             catch
