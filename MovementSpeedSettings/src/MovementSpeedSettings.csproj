@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tells the compiler how to turn our C# files into MovementSpeedSettings.dll.
+    Bannerlord runs on .NET Framework 4.7.2, so we target that.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>MovementSpeedSettings</AssemblyName>
+    <RootNamespace>MovementSpeedSettings</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Bannerlord's game libraries (TaleWorlds.*), downloaded from NuGet so we don't copy game files. -->
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.SandBox" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <!-- MCM's settings library. Compile-only: the MCM mod you installed provides it in game. -->
+    <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
+    <!-- Lets us build for .NET Framework on any computer. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- After building, put everything in ../dist/MovementSpeedSettings, laid out exactly like a game module. -->
+  <Target Name="PackModule" AfterTargets="Build">
+    <PropertyGroup>
+      <ModuleOut>$(MSBuildProjectDirectory)\..\dist\MovementSpeedSettings</ModuleOut>
+    </PropertyGroup>
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\Module\SubModule.xml" DestinationFolder="$(ModuleOut)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModuleOut)\bin\Win64_Shipping_Client" />
+  </Target>
+</Project>
