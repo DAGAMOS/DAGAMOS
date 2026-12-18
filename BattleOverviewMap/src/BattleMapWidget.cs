@@ -68,6 +68,22 @@ namespace BattleOverviewMap
 
         private static bool _failed;
 
+        // Which part of the battlefield the map shows: a square window starting at (_u0, _v0)
+        // that is _span wide, in "whole map" units (0..1). Whole battlefield = (0, 0, 1).
+        private float _u0, _v0, _span = 1f;
+        private float _mx, _my, _mw, _mh;
+        private int _shape;
+
+        // Turns a whole-map position into a spot on screen, plus how visible it should be there
+        // (0 outside the map, fading toward the edge for round/faded shapes).
+        private bool ToScreen(float u, float v, out float x, out float y, out float visible)
+        {
+            float su = (u - _u0) / _span, sv = (v - _v0) / _span;
+            x = _mx + su * _mw; y = _my + sv * _mh;
+            visible = (su < 0f || su > 1f || sv < 0f || sv > 1f) ? 0f : TerrainBuilder.ShapeAlpha(_shape, su, sv);
+            return visible > 0.01f;
+        }
+
         private void RenderMap(TwoDimensionDrawContext drawContext)
         {
             Settings s = SubModule.CurrentSettings;
@@ -75,27 +91,54 @@ namespace BattleOverviewMap
 
             float w = Size.X, h = Size.Y;            // Our size in screen pixels.
             float alpha = (MapData.BigMap ? Math.Max(s.Opacity, 0.9f) : s.Opacity) * Context.ContextAlpha;
-            int shape = s.MapShape?.SelectedIndex ?? 0;
+            _shape = s.MapShape?.SelectedIndex ?? 0;
 
-            // Background: in the square style a thin dark frame. Round and faded styles have
-            // their see-through edges built into the picture itself.
-            float border = shape == 0 ? 2f * _scaleToUse : 0f;
-            if (shape == 0) Draw(drawContext, Shapes.Square, 0f, 0f, w, h, new Color(0.05f, 0.04f, 0.03f, 1f), alpha);
-            float mx = border, my = border, mw = w - 2f * border, mh = h - 2f * border;
-            if (MapData.DisplayTexture != null)
-                Draw(drawContext, MapData.DisplayTexture, mx, my, mw, mh, Color.White, alpha);
+            // Follow mode: a zoomed-in window centered on you (or the camera if you're down).
+            bool follow = s.FollowPlayer && !MapData.BigMap;
+            if (follow)
+            {
+                _span = Math.Min(1f, 2f * s.FollowRadius / MapData.WorldSize);
+                float cu = MapData.HasPlayer ? MapData.PlayerU : MapData.CameraU;
+                float cv = MapData.HasPlayer ? MapData.PlayerV : MapData.CameraV;
+                // Keep the window on the battlefield: near the edge the map stops moving and
+                // your arrow moves off-center instead.
+                _u0 = Math.Max(0f, Math.Min(1f - _span, cu - _span / 2f));
+                _v0 = Math.Max(0f, Math.Min(1f - _span, cv - _span / 2f));
+            }
+            else { _u0 = 0f; _v0 = 0f; _span = 1f; }
 
-            float dot = s.DotSize * _scaleToUse * (MapData.BigMap ? 1.4f : 1f);
-            float pixelsPerMeter = mw / MapData.WorldSize;
+            // Background: in the square style a thin dark frame.
+            float border = _shape == 0 ? 2f * _scaleToUse : 0f;
+            if (_shape == 0) Draw(drawContext, Shapes.Square, 0f, 0f, w, h, new Color(0.05f, 0.04f, 0.03f, 1f), alpha);
+            _mx = border; _my = border; _mw = w - 2f * border; _mh = h - 2f * border;
+
+            if (!follow)
+            {
+                // Whole battlefield: the picture already has the round/faded edges built in.
+                if (MapData.DisplayTexture != null)
+                    Draw(drawContext, MapData.DisplayTexture, _mx, _my, _mw, _mh, Color.White, alpha);
+            }
+            else
+            {
+                // Zoomed: draw only the part of the picture around you. Round/faded edges come
+                // from a mask picture laid over it, because the cut-out moves with you.
+                if (MapData.FlatTexture != null)
+                    DrawPart(drawContext, MapData.FlatTexture, _mx, _my, _mw, _mh,
+                             new Vec2(_u0, _v0), new Vec2(_u0 + _span, _v0 + _span), Color.White, alpha,
+                             _shape == 0 ? null : Shapes.MaskFor(_shape));
+            }
+
+            float zoom = 1f / _span;
+            float dot = s.DotSize * _scaleToUse * (MapData.BigMap ? 1.4f : 1f) * (follow ? Math.Min(1.8f, (float)Math.Sqrt(zoom)) : 1f);
+            float pixelsPerMeter = _mw / (MapData.WorldSize * _span);
 
             // Siege weapons and ships, under the soldiers (soldiers stand on ships).
             var objects = MapData.Objects;
             for (int i = 0; i < objects.Count; i++)
             {
                 MapObject o = objects[i];
-                float cx = mx + o.U * mw, cy = my + o.V * mh;
-                float a = (o.Faded ? alpha * 0.45f : alpha) * TerrainBuilder.ShapeAlpha(shape, o.U, o.V);
-                if (a <= 0.01f) continue;
+                if (!ToScreen(o.U, o.V, out float cx, out float cy, out float vis)) continue;
+                float a = (o.Faded ? alpha * 0.45f : alpha) * vis;
                 if (o.Kind == ObjectKind.Ship)
                 {
                     float len = Math.Max(o.LengthM * pixelsPerMeter, dot * 3f);
@@ -120,12 +163,12 @@ namespace BattleOverviewMap
             for (int i = 0; i < fallen.Count; i++)
             {
                 Casualty c = fallen[i];
+                if (!ToScreen(c.U, c.V, out float cx, out float cy, out float vis)) continue;
                 float t = Math.Min(c.Age / MapData.CasualtyFadeSeconds, 1f);
                 float size = dot * (c.Shape == UnitShape.Infantry ? 1f : 1.35f) * (1f + 0.8f * t);
-                float fade = alpha * (1f - t) * (1f - t) * TerrainBuilder.ShapeAlpha(shape, c.U, c.V);
+                float fade = alpha * (1f - t) * (1f - t) * vis;
                 if (fade <= 0.01f) continue;
                 NativeTexture pic = PictureFor(c.Shape);
-                float cx = mx + c.U * mw, cy = my + c.V * mh;
                 Draw(drawContext, pic, cx - size * 0.65f, cy - size * 0.65f, size * 1.3f, size * 1.3f,
                      new Color(0f, 0f, 0f, 0.7f), fade);
                 Draw(drawContext, pic, cx - size / 2f, cy - size / 2f, size, size, c.Color, fade);
@@ -136,11 +179,10 @@ namespace BattleOverviewMap
             for (int i = 0; i < dots.Count; i++)
             {
                 MapDot d = dots[i];
+                if (!ToScreen(d.U, d.V, out float cx, out float cy, out float vis)) continue;
                 NativeTexture pic = PictureFor(d.Shape);
                 float size = dot * d.SizeScale * (d.Shape == UnitShape.Infantry ? 1f : 1.35f);
-                float cx = mx + d.U * mw, cy = my + d.V * mh;
-                float da = alpha * TerrainBuilder.ShapeAlpha(shape, d.U, d.V);
-                if (da <= 0.01f) continue;
+                float da = alpha * vis;
                 // A dark outline (slightly larger black copy) makes colors readable on any ground.
                 Draw(drawContext, pic, cx - size * 0.65f, cy - size * 0.65f, size * 1.3f, size * 1.3f,
                      new Color(0f, 0f, 0f, 0.7f), da);
@@ -148,23 +190,59 @@ namespace BattleOverviewMap
             }
 
             // The camera (only when you're not on the field yourself, e.g. dead or commanding).
-            if (MapData.HasCamera && !MapData.HasPlayer)
+            if (MapData.HasCamera && !MapData.HasPlayer && ToScreen(MapData.CameraU, MapData.CameraV, out float camX, out float camY, out float camVis))
             {
                 float c = dot * 3f;
-                Draw(drawContext, Shapes.Ring, mx + MapData.CameraU * mw - c / 2f, my + MapData.CameraV * mh - c / 2f,
-                     c, c, new Color(1f, 1f, 1f, 0.9f), alpha);
+                Draw(drawContext, Shapes.Ring, camX - c / 2f, camY - c / 2f, c, c, new Color(1f, 1f, 1f, 0.9f), alpha * camVis);
             }
 
             // You: a white arrow with a dark outline, pointing where you look.
-            if (MapData.HasPlayer)
+            if (MapData.HasPlayer && ToScreen(MapData.PlayerU, MapData.PlayerV, out float px, out float py, out float pVis))
             {
                 float a = dot * 4f;
-                float px = mx + MapData.PlayerU * mw, py = my + MapData.PlayerV * mh;
                 Draw(drawContext, Shapes.Arrow, px - a * 0.6f, py - a * 0.6f, a * 1.2f, a * 1.2f,
-                     new Color(0f, 0f, 0f, 0.85f), alpha, MapData.PlayerAngleDegrees);
+                     new Color(0f, 0f, 0f, 0.85f), alpha * pVis, MapData.PlayerAngleDegrees);
                 Draw(drawContext, Shapes.Arrow, px - a / 2f, py - a / 2f, a, a,
-                     new Color(1f, 1f, 1f, 1f), alpha, MapData.PlayerAngleDegrees);
+                     new Color(1f, 1f, 1f, 1f), alpha * pVis, MapData.PlayerAngleDegrees);
             }
+        }
+
+        // Draws part of a picture (uvMin..uvMax) into a rectangle. If a mask is given, it is laid
+        // over the whole map area and its see-through parts cut the picture away.
+        private void DrawPart(TwoDimensionDrawContext drawContext, NativeTexture texture, float x, float y, float w, float h,
+                              Vec2 uvMin, Vec2 uvMax, Color color, float alpha, NativeTexture mask)
+        {
+            UITexture uiTexture = Wrap(texture);
+            if (uiTexture == null || !uiTexture.IsValid || w <= 0f || h <= 0f) return;
+
+            Rectangle2D rect = Rectangle2D.Create();
+            rect.LocalPosition = new Vector2(x, y);
+            rect.LocalScale = new Vector2(w, h);
+            rect.CalculateMatrixFrame(in AreaRect);
+
+            SimpleMaterial material = drawContext.CreateSimpleMaterial();
+            material.Reset(uiTexture);
+            material.Color = color;
+            material.AlphaFactor = alpha;
+            UITexture uiMask = Wrap(mask);
+            if (uiMask != null && uiMask.IsValid)
+            {
+                // The same settings the game's own masked images use: the mask covers the map area.
+                material.OverlayEnabled = true;
+                material.OverlayTexture = uiMask;
+                material.UseOverlayAlphaAsMask = true;
+                material.StartCoordinate = new Vector2(x, y);
+                material.Size = new Vector2(w, h);
+                material.OverlayXOffset = 0f;
+                material.OverlayYOffset = 0f;
+                material.OverlayTextureWidth = w;     // One mask stretched over the whole picture.
+                material.OverlayTextureHeight = h;
+                material.Scale = _scaleToUse;
+            }
+
+            ImageDrawObject drawObject = ImageDrawObject.Create(in rect, in uvMin, in uvMax);
+            drawObject.Scale = _scaleToUse;
+            drawContext.Draw(material, in drawObject);
         }
 
         private static NativeTexture PictureFor(UnitShape shape) =>

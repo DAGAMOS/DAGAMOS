@@ -86,6 +86,16 @@ namespace BattleOverviewMap
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public bool DarkenOutside { get; set; } = true;
 
+        [SettingPropertyBool("Follow me (zoomed in)", Order = 8, RequireRestart = false,
+            HintText = "When on, the small map stays centered on you and shows only the area around you, bigger. The big map key still shows the whole battle.")]
+        [SettingPropertyGroup("Look", GroupOrder = 1)]
+        public bool FollowPlayer { get; set; } = false;
+
+        [SettingPropertyInteger("Zoomed-in view distance", 30, 400, "0 m", Order = 9, RequireRestart = false,
+            HintText = "With 'Follow me' on: how many meters the map shows from you to its edge. Smaller = more zoomed in.")]
+        [SettingPropertyGroup("Look", GroupOrder = 1)]
+        public int FollowRadius { get; set; } = 100;
+
         // ---------- Colors ----------
 
         [SettingPropertyBool("Use banner colors", Order = 0, RequireRestart = false,

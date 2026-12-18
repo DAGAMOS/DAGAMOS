@@ -146,6 +146,8 @@ namespace BattleOverviewMap
                 MapData.DisplayKey = displayKey;
                 MapData.DisplayTexture?.ReleaseAfterNumberOfFrames(3);
                 MapData.DisplayTexture = TerrainBuilder.MakeDisplayTexture(s.ShowTerrain ? MapData.TerrainPixels : null, shape);
+                MapData.FlatTexture?.ReleaseAfterNumberOfFrames(3);
+                MapData.FlatTexture = TerrainBuilder.MakeDisplayTexture(s.ShowTerrain ? MapData.TerrainPixels : null, 0);
             }
 
             UpdateDots(s);
@@ -158,11 +160,23 @@ namespace BattleOverviewMap
 
             foreach (Agent agent in Mission.Agents)
             {
-                // Horses aren't drawn on their own: the rider's dot stands for both.
-                if (!agent.IsActive() || agent.IsMount) continue;
+                if (!agent.IsActive()) continue;
+                // A ridden horse isn't drawn: the rider's dot stands for both.
+                if (agent.IsMount && agent.RiderAgent != null) continue;
 
                 Vec3 p = agent.Position;
                 if (!MapData.ToMap(p.x, p.y, out float u, out float v)) continue;
+
+                // A horse with no rider (its rider fell, or it's a loose horse) gets a
+                // small grey diamond, so it doesn't look like a fighting unit.
+                if (agent.IsMount)
+                {
+                    MapData.Dots.Add(new MapDot
+                    {
+                        U = u, V = v, Color = Neutral, SizeScale = 0.75f, Shape = UnitShape.Cavalry,
+                    });
+                    continue;
+                }
 
                 if (agent.IsMainAgent)
                 {

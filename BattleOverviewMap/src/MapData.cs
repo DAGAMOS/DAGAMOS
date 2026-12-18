@@ -69,6 +69,9 @@ namespace BattleOverviewMap
         public static byte[] TerrainPixels;
         public static TaleWorlds.Engine.Texture DisplayTexture;
         public static int DisplayKey = -1;
+        // The same map without the round/faded edge, for the zoomed-in "follow me" view
+        // (that view cuts its own edge, since it only shows part of the map).
+        public static TaleWorlds.Engine.Texture FlatTexture;
 
         // True while the big map (the second key) is open.
         public static bool BigMap;
@@ -95,6 +98,11 @@ namespace BattleOverviewMap
             {
                 DisplayTexture.ReleaseAfterNumberOfFrames(3);
                 DisplayTexture = null;
+            }
+            if (FlatTexture != null)
+            {
+                FlatTexture.ReleaseAfterNumberOfFrames(3);
+                FlatTexture = null;
             }
         }
     }

@@ -71,6 +71,29 @@ namespace BattleOverviewMap
             return y > notchY ? 0f : 1f;
         }
 
+        // A white square whose see-through edge matches the chosen map shape (circle,
+        // faded circle...). The zoomed-in map uses it to cut its picture into that shape.
+        private static readonly Texture[] _masks = new Texture[8];
+        public static Texture MaskFor(int shape)
+        {
+            if (shape <= 0 || shape >= _masks.Length) return null;
+            if (_masks[shape] == null)
+            {
+                const int n = 128;
+                var rgba = new byte[n * n * 4];
+                for (int py = 0; py < n; py++)
+                    for (int px = 0; px < n; px++)
+                    {
+                        int i = (py * n + px) * 4;
+                        rgba[i] = rgba[i + 1] = rgba[i + 2] = 255;
+                        float a = TerrainBuilder.ShapeAlpha(shape, (px + 0.5f) / n, (py + 0.5f) / n);
+                        rgba[i + 3] = (byte)(Math.Max(0f, Math.Min(1f, a)) * 255f);
+                    }
+                _masks[shape] = TerrainBuilder.CreateTexture("bom_mask" + shape, rgba, n, n);
+            }
+            return _masks[shape];
+        }
+
         private static Texture Make(string name, int size, Func<float, float, float> alpha)
         {
             var rgba = new byte[size * size * 4];
