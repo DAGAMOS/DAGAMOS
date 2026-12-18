@@ -6,7 +6,14 @@ at least four reply options that fit your character's personality traits and the
 - In a scene circle, clicking an option says it for you.
 - In the dialogue window, clicking an option copies it so you can paste (Ctrl+V) and send.
 
-Status: step 2, a "hello world" that proves the mod loads and can see NPC lines and your traits.
+Status: step 3, first working version of the options panel.
+
+## Code tour
+- `SubModule.cs`: entry point. Listens to AI Influence's `NpcSpoke`/`PlayerSpoke` events and runs the flow.
+- `ReplyGenerator.cs`: gathers your traits + recent lines and writes the request for Player2; parses the answer.
+- `Player2Client.cs`: the HTTP calls to the Player2 app (`127.0.0.1:4315`).
+- `OptionsPanel.cs` + `Module/GUI/Prefabs/PlayerReplyOptionsPanel.xml`: the on-screen panel (data + layout).
+- `Json.cs`: small JSON helpers.
 
 ## Requirements
 - Mount & Blade II: Bannerlord 1.5.7 (Steam)

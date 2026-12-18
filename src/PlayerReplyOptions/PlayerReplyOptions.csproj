@@ -45,5 +45,9 @@
     </PropertyGroup>
     <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\Module\SubModule.xml" DestinationFolder="$(ModuleOut)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModuleOut)\bin\Win64_Shipping_Client" />
+    <ItemGroup>
+      <GuiFiles Include="$(MSBuildProjectDirectory)\..\..\Module\GUI\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GuiFiles)" DestinationFolder="$(ModuleOut)\GUI\%(RecursiveDir)" />
   </Target>
 </Project>
