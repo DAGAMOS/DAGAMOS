@@ -118,6 +118,14 @@ namespace BattleOverviewMap
                 }
             }
 
+            // 2b) What the ground is made of. If the game can't tell us for a spot, we fall back
+            // to a palette that matches the scene's climate (desert, snow...) by its name.
+            var ground = new GroundMaterials(scene);
+            Climate climate = ClimateOf(mission);
+            // Winter battles get snow on top of the normal ground.
+            float snow = 0f;
+            try { snow = Math.Max(0f, Math.Min(1f, scene.GetSnowDensity())); } catch { }
+
             // 3) Colors.
             var rgba = new byte[n * n * 4];
             for (int py = 0; py < n; py++)
@@ -145,7 +153,20 @@ namespace BattleOverviewMap
                         }
                         case Cover.Ground:
                         {
-                            HeightColor((h - lo) / range, out r, out g, out b);
+                            float t = (h - lo) / range;
+                            WorldAt(px, py, step, out float gx, out float gy);
+                            if (GroundMaterials.ColorOf(ground.At(gx, gy), out r, out g, out b))
+                            {
+                                // Real ground color, a touch lighter on higher ground.
+                                float lift = 0.9f + 0.2f * t;
+                                r *= lift; g *= lift; b *= lift;
+                            }
+                            else HeightColor(t, climate, out r, out g, out b);
+                            if (snow > 0.05f)
+                            {
+                                float sn = snow * 0.85f;
+                                r += (0.92f - r) * sn; g += (0.93f - g) * sn; b += (0.96f - b) * sn;
+                            }
 
                             // Hill shading, light from the top-left (north-west): ground that rises
                             // toward the east or the south faces the light and is brighter.
@@ -312,6 +333,31 @@ namespace BattleOverviewMap
             { 0.55f, 0.42f, 0.30f },
             { 0.86f, 0.84f, 0.80f },
         };
+
+        private enum Climate { Temperate, Desert, Snow, Steppe }
+
+        // Guess the climate from the scene's name (e.g. "battle_terrain_desert_c").
+        private static Climate ClimateOf(Mission mission)
+        {
+            string name = "";
+            try { name = (mission.SceneName ?? mission.Scene.GetName() ?? "").ToLowerInvariant(); } catch { }
+            if (name.Contains("desert") || name.Contains("aserai") || name.Contains("dune")) return Climate.Desert;
+            if (name.Contains("snow") || name.Contains("winter") || name.Contains("tundra")) return Climate.Snow;
+            if (name.Contains("steppe") || name.Contains("khuzait")) return Climate.Steppe;
+            return Climate.Temperate;
+        }
+
+        private static void HeightColor(float t, Climate climate, out float r, out float g, out float b)
+        {
+            HeightColor(t, out r, out g, out b);
+            float lift = 0.9f + 0.2f * t;
+            switch (climate)
+            {
+                case Climate.Desert: r = 0.83f * lift; g = 0.72f * lift; b = 0.50f * lift; break;
+                case Climate.Snow:   r = 0.90f * lift; g = 0.91f * lift; b = 0.94f * lift; break;
+                case Climate.Steppe: r = (r + 0.62f) / 2f; g = (g + 0.60f) / 2f; b = (b + 0.38f) / 2f; break;
+            }
+        }
 
         private static void HeightColor(float t, out float r, out float g, out float b)
         {
