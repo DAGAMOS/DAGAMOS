@@ -105,6 +105,7 @@ namespace BattleOverviewMap
             if (showObjects)
             {
                 var kinds = new Dictionary<UIntPtr, Cover>();
+                var hits = new int[6];
                 for (int py = 0; py < n; py++)
                 {
                     for (int px = 0; px < n; px++)
@@ -120,8 +121,11 @@ namespace BattleOverviewMap
                         if (!entity.IsValid || above < 0.5f || above > 40f) continue;
                         objectHeight[i] = above;
                         cover[i] = Classify(entity, above, kinds);
+                        hits[(int)cover[i]]++;
                     }
                 }
+                Log("object pixels: buildings " + hits[(int)Cover.Building] + ", walls " + hits[(int)Cover.Wall]
+                    + ", rocks " + hits[(int)Cover.Rock] + ", other " + hits[(int)Cover.Other] + " (" + kinds.Count + " objects)");
             }
 
             // 2b) The ground's colors follow the scene's climate (desert sand, snow, steppe grass,
@@ -359,6 +363,10 @@ namespace BattleOverviewMap
         // "aserai_house", "snow_pine", "steppe_grass"...), and the scene's own name counts a lot.
         private static Climate ClimateOf(Mission mission)
         {
+            // Best clue: the scene file lists its ground layers ("grass", "dry_dirt", "sand"...).
+            Climate? fromFile = ClimateFromSceneFile(mission.SceneName);
+            if (fromFile.HasValue) return fromFile.Value;
+
             int desert = 0, snow = 0, steppe = 0, other = 0;
             try
             {
@@ -372,10 +380,58 @@ namespace BattleOverviewMap
             catch { }
             Log("climate votes: desert " + desert + ", snow " + snow + ", steppe " + steppe + ", other regions " + other);
             int best = Math.Max(desert, Math.Max(snow, steppe));
-            if (best < 10 || best < other) return Climate.Temperate;
+            if (best < 2 || best < other) return Climate.Temperate;
             if (best == desert) return Climate.Desert;
             if (best == snow) return Climate.Snow;
             return Climate.Steppe;
+        }
+
+        // Reads Modules/<module>/SceneObj/<scene>/scene.xscene (a plain text file that ships with
+        // the game) and looks at the names of its ground layers.
+        private static Climate? ClimateFromSceneFile(string sceneName)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(sceneName)) return null;
+                string modules = System.IO.Path.Combine(BasePath.Name, "Modules");
+                string file = null;
+                foreach (string module in System.IO.Directory.GetDirectories(modules))
+                {
+                    string candidate = System.IO.Path.Combine(module, "SceneObj", sceneName, "scene.xscene");
+                    if (System.IO.File.Exists(candidate)) { file = candidate; break; }
+                }
+                if (file == null) { Log("scene file not found for " + sceneName); return null; }
+
+                string text = System.IO.File.ReadAllText(file);
+                bool grass = false, sand = false, snow = false, steppe = false;
+                var layer = new System.Text.RegularExpressions.Regex(
+                    "<layer name=\"([^\"]*)\">\\s*<summer ([^>]*)>");
+                foreach (System.Text.RegularExpressions.Match m in layer.Matches(text))
+                {
+                    string attrs = m.Groups[2].Value;
+                    if (attrs.Contains("is_flora_layer=\"true\"")) continue;
+                    var mat = System.Text.RegularExpressions.Regex.Match(attrs, "physics_material=\"([^\"]*)\"");
+                    string words = (m.Groups[1].Value + " " + (mat.Success ? mat.Groups[1].Value : "")).ToLowerInvariant();
+                    if (words.Contains("grass") || words.Contains("moss") || words.Contains("forest")) grass = true;
+                    if (words.Contains("sand") || words.Contains("desert") || words.Contains("dune")) sand = true;
+                    if (words.Contains("steppe")) steppe = true;
+                    if (words.Contains("snow") && !words.Contains("print")) snow = true;   // "snow_print" = seasonal footprints.
+                }
+                string flora = text.ToLowerInvariant();
+                bool desertPlants = flora.Contains("plant_desert") || flora.Contains("desert_");
+                Log("scene layers: grass " + grass + ", sand " + sand + ", snow " + snow + ", steppe " + steppe + ", desert plants " + desertPlants);
+
+                if (snow && !grass) return Climate.Snow;
+                if (steppe) return Climate.Steppe;
+                if (!grass && (sand || desertPlants)) return Climate.Desert;
+                if (grass) return Climate.Temperate;
+                return null;
+            }
+            catch (Exception e)
+            {
+                Log("could not read scene file: " + e.Message);
+                return null;
+            }
         }
 
         private static void Vote(string name, int weight, ref int desert, ref int snow, ref int steppe, ref int other)

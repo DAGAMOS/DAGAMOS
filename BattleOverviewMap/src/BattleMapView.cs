@@ -84,10 +84,13 @@ namespace BattleOverviewMap
 
         private bool _reportedError;
         private float _lastDt;
+        private float _elapsed;     // Seconds since the battle screen opened.
+        private bool _secondPass;
 
         private void Tick()
         {
             Settings s = SubModule.CurrentSettings;
+            _elapsed += _lastDt;
             AgeCasualties(_lastDt);   // Even while hidden, so old ones don't flash when you reopen it.
             if (_reportedError || _layer == null || !s.Enabled || Mission == null || !IsBattleMode(Mission.Mode)
                 || MissionScreen.IsPhotoModeEnabled)
@@ -113,10 +116,26 @@ namespace BattleOverviewMap
             if (!visible) return;
 
             // The first time the map opens in this battle, paint the terrain (takes a moment).
-            if (MapData.TerrainPixels == null)
+            // We wait 2 seconds into the battle first: right at the start the game is still
+            // loading buildings and walls, so they'd be missing. A second pass at 12 seconds
+            // catches anything that loaded late.
+            if (MapData.TerrainPixels == null && _elapsed >= 2f)
             {
                 TerrainBuilder.ComputeWorldArea(Mission);
                 MapData.TerrainPixels = TerrainBuilder.Build(Mission, s.DarkenOutside, s.ShowObjects);
+                MapData.DisplayKey = -1;
+            }
+            else if (MapData.TerrainPixels != null && !_secondPass && _elapsed >= 12f)
+            {
+                _secondPass = true;
+                TerrainBuilder.Log("second pass");
+                MapData.TerrainPixels = TerrainBuilder.Build(Mission, s.DarkenOutside, s.ShowObjects);
+                MapData.DisplayKey = -1;   // Remake the texture below.
+            }
+            if (MapData.TerrainPixels == null)
+            {
+                MapData.Visible = false;   // Not ready yet (first 2 seconds).
+                return;
             }
 
             // (Re)make the texture when the map shape or the terrain on/off setting changes.
