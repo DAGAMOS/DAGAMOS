@@ -1,92 +1,150 @@
 <!--
-  The look of the reply options panel. Gauntlet layout:
+  The look of the reply options panel (Gauntlet layout).
   - "@Something" reads a [DataSourceProperty] from ReplyOptionsVM / ReplyOptionVM.
   - Command.Click="ExecuteX" calls that method when clicked.
-  - Brushes like ConversationItemBrush are the game's own styles, so it matches the vanilla dialogue options.
+  - Brushes and sprites (Popup.*, ConversationItem*, frame_9) are the game's own, so it looks native.
+
+  Layout, top to bottom:
+    header (title, subtitle, close)
+    direction box (optional text for the AI)
+    action row (Generate + New topic)
+    options (one card each)
+    status line + shortcut hints
 -->
 <Prefab>
   <Window>
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsVisible" DoNotAcceptEvents="true">
       <Children>
-        <!-- The panel: right side of the screen, vertically centered. -->
-        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="520"
-                   HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="30"
-                   Sprite="BlankWhiteSquare_9" Color="#000000DD" StackLayout.LayoutMethod="VerticalBottomToTop">
+
+        <!-- Panel: right side, vertically centered. Dark parchment-like backdrop with the game's popup frame. -->
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="540"
+                HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="40">
           <Children>
-            <!-- Header row: title + close button -->
-            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44">
-              <Children>
-                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="16" MarginRight="180"
-                            Brush="Conversation.HeaderText" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Text="@Title" />
-                <!-- "New topic": conversation starters instead of replies -->
-                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="36"
-                              HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="52"
-                              Brush="ConversationItemBrush" Command.Click="ExecuteStarters">
-                  <Children>
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                                Brush="ConversationItem.Text" Brush.FontSize="16" Text="New topic" />
-                  </Children>
-                </ButtonWidget>
-                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36"
-                              HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8"
-                              Brush="ConversationItemBrush" Command.Click="ExecuteClose">
-                  <Children>
-                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                                Brush="ConversationItem.Text" Brush.FontSize="20" Text="X" />
-                  </Children>
-                </ButtonWidget>
-              </Children>
-            </Widget>
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#0E0B08F0" />
+            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Frame" DoNotAcceptEvents="true" />
 
-            <!-- Your direction for the AI (optional). Click to type, Enter when done. -->
-            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="16" MarginRight="16"
-                        Brush="ConversationItem.Text" Brush.FontSize="14" Brush.FontColor="#C8C8C8FF" Brush.TextHorizontalAlignment="Left"
-                        Text="Your direction (optional) - click to type:" />
-            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" MarginLeft="10" MarginRight="10" MarginTop="4" MarginBottom="8"
-                    Sprite="BlankWhiteSquare_9" Color="#FFFFFF1E">
+            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalBottomToTop"
+                       MarginLeft="22" MarginRight="22" MarginTop="18" MarginBottom="16">
               <Children>
-                <EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8"
-                                    Brush="CustomBattle.Search.TextBox" Brush.FontSize="17" RealText="@Guidance" MaxLength="300" DefaultSearchText="e.g. ask about her brother, be sarcastic" />
-              </Children>
-            </Widget>
 
-            <!-- Generate: nothing is sent to Player2 until you press this -->
-            <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginLeft="10" MarginRight="10" MarginBottom="8"
-                          Brush="ConversationItemBrush" Command.Click="ExecuteGenerate" IsVisible="@CanGenerate">
-              <Children>
-                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                            Brush="ConversationItem.Text" Brush.FontSize="18" Text="@GenerateLabel" />
-              </Children>
-            </ButtonWidget>
-
-            <!-- One button per option -->
-            <ListPanel DataSource="{Options}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
-                       StackLayout.LayoutMethod="VerticalBottomToTop">
-              <ItemTemplate>
-                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="10" MarginRight="10" MarginBottom="8"
-                              Brush="ConversationItemBrush" Command.Click="ExecuteSelect" DoNotPassEventsToChildren="true">
+                <!-- ===== Header ===== -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
                   <Children>
-                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalBottomToTop"
-                               MarginLeft="14" MarginRight="14" MarginTop="8" MarginBottom="8">
+                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="48" StackLayout.LayoutMethod="VerticalBottomToTop">
                       <Children>
                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
-                                    Brush="ConversationItem.Text" Brush.FontSize="16" Brush.FontColor="#F4E1A3FF"
-                                    Brush.TextHorizontalAlignment="Left" Text="@Label" />
-                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
-                                        Brush="ConversationItem.Text" Brush.FontSize="18"
-                                        Brush.TextHorizontalAlignment="Left" Text="@Text" />
+                                    Brush="Popup.Title.Text" Brush.FontSize="26" Brush.TextHorizontalAlignment="Left" Text="@Title" />
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="2"
+                                    Brush="Popup.Description.Text" Brush.FontSize="15" Brush.FontColor="#B9AE9AFF" Brush.TextHorizontalAlignment="Left" Text="@Subtitle" />
                       </Children>
                     </ListPanel>
+                    <!-- Close -->
+                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="36" SuggestedHeight="36"
+                                  HorizontalAlignment="Right" VerticalAlignment="Top"
+                                  Brush="Popup.Cancel.Button" Command.Click="ExecuteClose" DoNotPassEventsToChildren="true">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                    Brush="Popup.Button.Text" Brush.FontSize="20" Text="X" />
+                      </Children>
+                    </ButtonWidget>
                   </Children>
-                </ButtonWidget>
-              </ItemTemplate>
-            </ListPanel>
+                </Widget>
 
-            <!-- Status line: "thinking...", errors, paste hint -->
-            <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="16" MarginRight="16" MarginBottom="12"
-                            Brush="ConversationItem.Text" Brush.FontSize="15" Brush.TextHorizontalAlignment="Left" Text="@Status" />
+                <!-- Divider -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" MarginTop="12" MarginBottom="12"
+                        Sprite="BlankWhiteSquare_9" Color="#E4C59B55" />
+
+                <!-- ===== Direction box ===== -->
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+                            Brush="Popup.Description.Text" Brush.FontSize="15" Brush.FontColor="#E4C59BFF" Brush.TextHorizontalAlignment="Left"
+                            Text="Direction for the AI (optional)" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="42" MarginTop="6">
+                  <Children>
+                    <!-- Border: dim normally, bright gold while you are typing -->
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#E4C59B44" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#E4C59BFF" IsVisible="@IsTyping" />
+                    <!-- Inner field -->
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1"
+                            Sprite="BlankWhiteSquare_9" Color="#1C1712FF">
+                      <Children>
+                        <EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="10" MarginRight="10"
+                                            Brush="CustomBattle.Search.TextBox" Brush.FontSize="18" RealText="@Guidance" MaxLength="300"
+                                            DefaultSearchText="e.g. ask about her brother, be sarcastic, offer a deal" />
+                      </Children>
+                    </Widget>
+                  </Children>
+                </Widget>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="4"
+                            Brush="Popup.Description.Text" Brush.FontSize="13" Brush.FontColor="#8C8475FF" Brush.TextHorizontalAlignment="Left"
+                            Text="@DirectionHint" />
+
+                <!-- ===== Action row ===== -->
+                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="14" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                  <Children>
+                    <!-- Primary: Generate. Nothing is sent to Player2 until you press it. -->
+                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="46"
+                                  Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteGenerate" IsEnabled="@CanGenerate" DoNotPassEventsToChildren="true">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                    Brush="Popup.Button.Text" Brush.FontSize="20" Text="@GenerateLabel" />
+                      </Children>
+                    </ButtonWidget>
+                    <!-- Secondary: New topic (conversation starters) -->
+                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="46" MarginLeft="10"
+                                  Brush="Popup.Cancel.Button" Command.Click="ExecuteStarters" DoNotPassEventsToChildren="true">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                    Brush="Popup.Button.Text" Brush.FontSize="18" Text="New topic" />
+                      </Children>
+                    </ButtonWidget>
+                  </Children>
+                </ListPanel>
+
+                <!-- ===== Options ===== -->
+                <ListPanel DataSource="{Options}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="8"
+                           StackLayout.LayoutMethod="VerticalBottomToTop">
+                  <ItemTemplate>
+                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="8"
+                                  Brush="ConversationItemBrush" Command.Click="ExecuteSelect" DoNotPassEventsToChildren="true">
+                      <Children>
+                        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight"
+                                   MarginLeft="12" MarginRight="14" MarginTop="10" MarginBottom="10">
+                          <Children>
+                            <!-- Number badge -->
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="28" SuggestedHeight="28" VerticalAlignment="Top"
+                                    Sprite="BlankWhiteSquare_9" Color="#E4C59B33">
+                              <Children>
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                            Brush="Popup.Button.Text" Brush.FontSize="16" Brush.FontColor="#E4C59BFF" Text="@Number" />
+                              </Children>
+                            </Widget>
+                            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="12" StackLayout.LayoutMethod="VerticalBottomToTop">
+                              <Children>
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@HasTone"
+                                            Brush="Popup.Description.Text" Brush.FontSize="13" Brush.FontColor="#E4C59BFF"
+                                            Brush.TextHorizontalAlignment="Left" Text="@Tone" />
+                                <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="2"
+                                                Brush="ConversationItem.Text" Brush.FontSize="18"
+                                                Brush.TextHorizontalAlignment="Left" Text="@Text" />
+                              </Children>
+                            </ListPanel>
+                          </Children>
+                        </ListPanel>
+                      </Children>
+                    </ButtonWidget>
+                  </ItemTemplate>
+                </ListPanel>
+
+                <!-- ===== Status + shortcuts ===== -->
+                <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="12" IsVisible="@HasStatus"
+                                Brush="Popup.Description.Text" Brush.FontSize="15" Brush.FontColor="#E4C59BFF" Brush.TextHorizontalAlignment="Left" Text="@Status" />
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="10"
+                            Brush="Popup.Description.Text" Brush.FontSize="13" Brush.FontColor="#6E675CFF" Brush.TextHorizontalAlignment="Right"
+                            Text="Ctrl+G  new topic     Ctrl+H  hide" />
+              </Children>
+            </ListPanel>
           </Children>
-        </ListPanel>
+        </Widget>
       </Children>
     </Widget>
   </Window>

@@ -149,7 +149,7 @@ namespace PlayerReplyOptions
             // Don't ask the AI yet: open the panel with a "Generate replies" button and wait for you.
             _pendingLine = line;
             _pendingStarter = null;
-            OpenWaiting($"Reply to {line.SpeakerName}", "Generate replies", clearGuidance: true);
+            OpenWaiting($"Reply to {line.SpeakerName}", $"{line.SpeakerName} is waiting for your answer.", "Generate replies", clearGuidance: true);
         }
 
         // Ctrl+G or "New topic": open the panel for openers, again waiting for the button.
@@ -165,16 +165,17 @@ namespace PlayerReplyOptions
             _speakerName = target.Name;
             _pendingStarter = target;
             _pendingLine = null;
-            OpenWaiting($"Talk to {target.Name}", "Generate openers", clearGuidance: false);
+            OpenWaiting($"Talk to {target.Name}", "Start a conversation or pick one back up.", "Generate openers", clearGuidance: false);
         }
 
         // Shows the panel with the Generate button and no options yet.
-        private static void OpenWaiting(string title, string buttonLabel, bool clearGuidance)
+        private static void OpenWaiting(string title, string subtitle, string buttonLabel, bool clearGuidance)
         {
             _requestId++;   // drop any older answer still on its way
             ReplyOptionsVM vm = _layer.ViewModel;
             vm.Options.Clear();
             vm.Title = title;
+            vm.Subtitle = subtitle;
             vm.Status = "";
             vm.GenerateLabel = buttonLabel;
             vm.CanGenerate = true;
@@ -214,6 +215,7 @@ namespace PlayerReplyOptions
             ReplyOptionsVM vm = _layer.ViewModel;
             vm.Options.Clear();
             vm.Status = thinking;
+            vm.GenerateLabel = "Thinking...";
             vm.CanGenerate = false;
 
             Task.Run(() =>

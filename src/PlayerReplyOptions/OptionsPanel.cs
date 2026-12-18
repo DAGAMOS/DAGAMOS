@@ -19,11 +19,14 @@ namespace PlayerReplyOptions
         public ReplyOptionVM(int number, string tone, string text, Action<string> onSelect)
         {
             _onSelect = onSelect;
+            Number = number.ToString();
+            Tone = (tone ?? "").ToUpperInvariant();
             Text = text;
-            Label = string.IsNullOrEmpty(tone) ? $"{number}." : $"{number}. [{tone}]";
         }
 
-        [DataSourceProperty] public string Label { get; }
+        [DataSourceProperty] public string Number { get; }
+        [DataSourceProperty] public string Tone { get; }
+        [DataSourceProperty] public bool HasTone => !string.IsNullOrEmpty(Tone);
         [DataSourceProperty] public string Text { get; }
 
         // Called by the button in the layout file (Command.Click="ExecuteSelect").
@@ -51,8 +54,44 @@ namespace PlayerReplyOptions
         public string Status
         {
             get => _status;
-            set { if (value != _status) { _status = value; OnPropertyChangedWithValue(value); } }
+            set
+            {
+                value = value ?? "";
+                if (value == _status) return;
+                _status = value;
+                OnPropertyChangedWithValue(value);
+                OnPropertyChanged(nameof(HasStatus));
+            }
         }
+        [DataSourceProperty] public bool HasStatus => !string.IsNullOrEmpty(_status);
+
+        // Small line under the title: "Lord X is waiting for your answer."
+        private string _subtitle = "";
+        [DataSourceProperty]
+        public string Subtitle
+        {
+            get => _subtitle;
+            set { if (value != _subtitle) { _subtitle = value ?? ""; OnPropertyChangedWithValue(value); } }
+        }
+
+        // True while you are typing in the direction box (lights up its border).
+        private bool _isTyping;
+        [DataSourceProperty]
+        public bool IsTyping
+        {
+            get => _isTyping;
+            set
+            {
+                if (value == _isTyping) return;
+                _isTyping = value;
+                OnPropertyChangedWithValue(value);
+                OnPropertyChanged(nameof(DirectionHint));
+            }
+        }
+        [DataSourceProperty]
+        public string DirectionHint => _isTyping
+            ? "Typing... press Enter when done."
+            : "Click the box to type. Leave it empty to let the AI choose.";
 
         [DataSourceProperty]
         public string Title
@@ -135,6 +174,7 @@ namespace PlayerReplyOptions
             if (boxFocused && !_typing)
             {
                 _typing = true;
+                ViewModel.IsTyping = true;
                 _gauntlet.InputRestrictions.SetInputRestrictions(true, InputUsageMask.All);
                 _gauntlet.IsFocusLayer = true;
                 ScreenManager.TrySetFocus(_gauntlet);
@@ -150,6 +190,7 @@ namespace PlayerReplyOptions
         {
             if (!_typing) return;
             _typing = false;
+            ViewModel.IsTyping = false;
             _gauntlet.UIContext?.EventManager?.ClearFocus();
             _gauntlet.IsFocusLayer = false;
             ScreenManager.TryLoseFocus(_gauntlet);
