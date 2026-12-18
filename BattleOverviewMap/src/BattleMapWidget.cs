@@ -1,4 +1,7 @@
-using System.Numerics;
+// The game's UI uses Vector2 from its own System.Numerics.Vectors.dll, which is a different
+// type from the Vector2 built into .NET Framework. This picks the game's one.
+extern alias GameVectors;
+using Vector2 = GameVectors::System.Numerics.Vector2;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
@@ -36,7 +39,24 @@ namespace BattleOverviewMap
         protected override void OnRender(TwoDimensionContext twoDimensionContext, TwoDimensionDrawContext drawContext)
         {
             base.OnRender(twoDimensionContext, drawContext);
-            if (!MapData.Visible) return;
+            if (!MapData.Visible || _failed) return;
+            try
+            {
+                RenderMap(drawContext);
+            }
+            catch (System.Exception e)
+            {
+                // A drawing problem should never crash the game: switch the map off and say why.
+                _failed = true;
+                InformationManager.DisplayMessage(new InformationMessage(
+                    "Battle Overview Map could not draw and turned itself off: " + e.Message, Colors.Red));
+            }
+        }
+
+        private static bool _failed;
+
+        private void RenderMap(TwoDimensionDrawContext drawContext)
+        {
             Settings s = SubModule.CurrentSettings;
             Shapes.EnsureCreated();
 
