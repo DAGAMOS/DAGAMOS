@@ -113,14 +113,22 @@ namespace BattleOverviewMap
                         int i = py * n + px;
                         if (waterDepth[i] > 0f) continue;   // Ships move, so we don't bake them in.
                         WorldAt(px, py, step, out float x, out float y);
-                        Vec3 from = new Vec3(x, y, heights[i] + 40f);
-                        Vec3 to = new Vec3(x, y, heights[i] - 1f);
-                        if (!scene.RayCastForClosestEntityOrTerrain(from, to, out float _, out Vec3 hit, out WeakGameEntity entity))
-                            continue;
-                        float above = hit.z - heights[i];
-                        if (!entity.IsValid || above < 0.5f || above > 40f) continue;
+                        // Step 1: is something standing here? (This finds the most objects.)
+                        float top = scene.GetGroundHeightAtPosition(new Vec3(x, y, heights[i] + 40f));
+                        float above = top - heights[i];
+                        if (above < 0.7f || above > 40f) continue;
                         objectHeight[i] = above;
-                        cover[i] = Classify(entity, above, kinds);
+
+                        // Step 2: which object is it? A thin ray tells us, so we can read its name.
+                        WeakGameEntity entity = default(WeakGameEntity);
+                        bool gotEntity = false;
+                        try
+                        {
+                            gotEntity = scene.RayCastForClosestEntityOrTerrain(new Vec3(x, y, heights[i] + 40f), new Vec3(x, y, heights[i] - 1f),
+                                out float _, out Vec3 _, out entity, 0.05f, BodyFlags.None) && entity.IsValid;
+                        }
+                        catch { gotEntity = false; }
+                        cover[i] = gotEntity ? Classify(entity, above, kinds) : (above > 3.5f ? Cover.Building : Cover.Other);
                         hits[(int)cover[i]]++;
                     }
                 }
