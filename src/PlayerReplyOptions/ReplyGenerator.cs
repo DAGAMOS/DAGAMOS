@@ -32,6 +32,7 @@ namespace PlayerReplyOptions
         public int OptionCount;
         public string SceneContext;    // where, when, who else is there
         public string EventsContext;   // news, recent events, mood, trust
+        public string Guidance;        // your own direction typed in the panel
 
         // Conversation starters (no NPC line to answer yet).
         public bool IsStarter;
@@ -182,6 +183,7 @@ namespace PlayerReplyOptions
                 foreach (string l in s.RecentLines) user.AppendLine(Trim(l, 500));
             }
             user.AppendLine($"{s.NpcName} just said: \"{s.LastNpcLine}\"");
+            AppendGuidance(user, s);
             user.AppendLine($"Write {s.OptionCount} reply options for {s.PlayerName}.");
 
             string answer = Player2Client.Complete(system, user.ToString());
@@ -232,12 +234,21 @@ namespace PlayerReplyOptions
                 user.AppendLine("Earlier conversation (oldest first):");
                 foreach (string l in s.RecentLines) user.AppendLine(Trim(l, 500));
             }
+            AppendGuidance(user, s);
             user.AppendLine($"Write {s.OptionCount} openers for {s.PlayerName}.");
 
             List<ReplyOption> options = Parse(Player2Client.Complete(system, user.ToString()));
             if (options.Count == 0)
                 throw new Exception("Player2's answer had no options in it.");
             return options;
+        }
+
+        // Your typed direction goes last, so the AI gives it the most weight.
+        private static void AppendGuidance(StringBuilder user, ConversationSnapshot s)
+        {
+            if (string.IsNullOrWhiteSpace(s.Guidance)) return;
+            user.AppendLine($"IMPORTANT, the player's direction for these options (follow it in every option, " +
+                            $"while still varying the tone): {s.Guidance}");
         }
 
         // Reads {"options":[{"tone":..,"text":..}, ...]}. If the AI ignored the format,

@@ -4,7 +4,7 @@
 //
 // The flow for one NPC line:
 //   AI Influence says "NPC spoke"  ->  OnNpcSpoke opens the panel with a "Generate replies" button
-//   -> you press it  ->  GenerateReplies copies the context and shows "Thinking..."
+//   -> you press it  ->  Generate copies the context and shows "Thinking..."
 //   -> a background task asks Player2 for options  ->  the answer is queued
 //   -> OnApplicationTick (next frame, main thread) puts the options on screen
 //   -> you click one  ->  OnOptionSelected sends it (scene) or copies it (dialogue window).
@@ -49,8 +49,9 @@ namespace PlayerReplyOptions
         private static TalkPlace _place;
         private static string _speakerName;
 
-        // The NPC line waiting for you to press "Generate replies".
+        // What the Generate button will do: answer this NPC line, or open a conversation with this person.
         private static NpcLine _pendingLine;
+        private static TalkTarget _pendingStarter;
 
         // The last NPC who spoke to us, for conversation starters.
         private static TalkTarget _lastSpeaker;
@@ -77,8 +78,9 @@ namespace PlayerReplyOptions
             {
                 _layer = new ReplyOptionsLayer();
                 _layer.ViewModel.OnStartersRequested = RequestStarters;
-                _layer.ViewModel.OnGenerateRequested = GenerateReplies;
-                ScreenManager.AddGlobalLayer(_layer, false);
+                _layer.ViewModel.OnGenerateRequested = Generate;
+                ScreenManager.AddGlobalLayer(_layer, true);   // focusable, so you can type in the direction box
+                ScreenManager.TryLoseFocus(_layer.Layer);       // ...but only when you click it
             }
             _layer.ViewModel.IsVisible = false;
             Say($"Player Reply Options loaded (AI Influence API v{AIInfluenceApi.Version}). Ctrl+G: conversation starters, Ctrl+H: hide panel.");
@@ -146,26 +148,11 @@ namespace PlayerReplyOptions
 
             // Don't ask the AI yet: open the panel with a "Generate replies" button and wait for you.
             _pendingLine = line;
-            _requestId++;   // drop any older answer still on its way
-            ReplyOptionsVM vm = _layer.ViewModel;
-            vm.Options.Clear();
-            vm.Title = $"Reply to {line.SpeakerName}";
-            vm.Status = "";
-            vm.CanGenerate = true;
-            vm.IsVisible = true;
-            RememberWhereOpened();
+            _pendingStarter = null;
+            OpenWaiting($"Reply to {line.SpeakerName}", "Generate replies", clearGuidance: true);
         }
 
-        // "Generate replies" button.
-        private static void GenerateReplies()
-        {
-            if (_pendingLine == null) return;
-            // Main thread: copy what we need, then ask in the background.
-            ConversationSnapshot snapshot = ReplyGenerator.TakeSnapshot(_pendingLine, OwnLog.ToArray(), OptionCount);
-            ShowOptions(snapshot, $"Reply to {_pendingLine.SpeakerName}", "Thinking of replies...");
-        }
-
-        // Ctrl+G or "New topic": openers for whoever you're facing.
+        // Ctrl+G or "New topic": open the panel for openers, again waiting for the button.
         private static void RequestStarters()
         {
             TalkTarget target = StarterTarget.Find(_lastSpeaker);
@@ -176,21 +163,58 @@ namespace PlayerReplyOptions
             }
             _place = target.Place;
             _speakerName = target.Name;
-            ConversationSnapshot snapshot = ReplyGenerator.TakeStarterSnapshot(target, OwnLog.ToArray(), OptionCount);
-            ShowOptions(snapshot, $"Talk to {target.Name}", "Thinking of conversation starters...");
+            _pendingStarter = target;
+            _pendingLine = null;
+            OpenWaiting($"Talk to {target.Name}", "Generate openers", clearGuidance: false);
         }
 
-        // Shows the panel in its "thinking" state, asks Player2 in the background,
+        // Shows the panel with the Generate button and no options yet.
+        private static void OpenWaiting(string title, string buttonLabel, bool clearGuidance)
+        {
+            _requestId++;   // drop any older answer still on its way
+            ReplyOptionsVM vm = _layer.ViewModel;
+            vm.Options.Clear();
+            vm.Title = title;
+            vm.Status = "";
+            vm.GenerateLabel = buttonLabel;
+            vm.CanGenerate = true;
+            if (clearGuidance) vm.Guidance = "";
+            vm.IsVisible = true;
+            RememberWhereOpened();
+        }
+
+        // The Generate button: replies or openers, depending on how the panel was opened.
+        private static void Generate()
+        {
+            _layer.StopTyping();
+            string guidance = _layer.ViewModel.Guidance?.Trim();
+            ConversationSnapshot snapshot;
+            string thinking;
+            if (_pendingStarter != null)
+            {
+                snapshot = ReplyGenerator.TakeStarterSnapshot(_pendingStarter, OwnLog.ToArray(), OptionCount);
+                thinking = "Thinking of conversation starters...";
+            }
+            else if (_pendingLine != null)
+            {
+                snapshot = ReplyGenerator.TakeSnapshot(_pendingLine, OwnLog.ToArray(), OptionCount);
+                thinking = "Thinking of replies...";
+            }
+            else return;
+
+            snapshot.Guidance = string.IsNullOrEmpty(guidance) ? null : guidance;
+            ShowOptions(snapshot, thinking);
+        }
+
+        // Shows the "thinking" state, asks Player2 in the background,
         // then fills in the options on the main thread.
-        private static void ShowOptions(ConversationSnapshot snapshot, string title, string thinking)
+        private static void ShowOptions(ConversationSnapshot snapshot, string thinking)
         {
             int myId = ++_requestId;
             ReplyOptionsVM vm = _layer.ViewModel;
             vm.Options.Clear();
-            vm.Title = title;
             vm.Status = thinking;
             vm.CanGenerate = false;
-            if (!vm.IsVisible) { vm.IsVisible = true; RememberWhereOpened(); }
 
             Task.Run(() =>
             {
@@ -202,6 +226,8 @@ namespace PlayerReplyOptions
                 MainThreadQueue.Enqueue(() =>
                 {
                     if (myId != _requestId) return;   // something newer happened meanwhile
+                    vm.CanGenerate = true;            // the button stays, to try again
+                    vm.GenerateLabel = "Generate again";
                     if (error != null) { vm.Status = "Couldn't get options: " + error; return; }
 
                     int n = 1;
@@ -241,6 +267,7 @@ namespace PlayerReplyOptions
         {
             _requestId++;   // ignore any answer still on its way
             _pendingLine = null;
+            _pendingStarter = null;
             _layer.ViewModel.IsVisible = false;
         }
 

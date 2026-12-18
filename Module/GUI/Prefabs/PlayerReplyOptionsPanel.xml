@@ -38,12 +38,24 @@
               </Children>
             </Widget>
 
-            <!-- "Generate replies": shown when an NPC has spoken, before you ask for options -->
+            <!-- Your direction for the AI (optional). Click to type, Enter when done. -->
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="16" MarginRight="16"
+                        Brush="ConversationItem.Text" Brush.FontSize="14" Brush.FontColor="#C8C8C8FF" Brush.TextHorizontalAlignment="Left"
+                        Text="Your direction (optional) - click to type:" />
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" MarginLeft="10" MarginRight="10" MarginTop="4" MarginBottom="8"
+                    Sprite="BlankWhiteSquare_9" Color="#FFFFFF1E">
+              <Children>
+                <EditableTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8"
+                                    Brush="CustomBattle.Search.TextBox" Brush.FontSize="17" RealText="@Guidance" MaxLength="300" DefaultSearchText="e.g. ask about her brother, be sarcastic" />
+              </Children>
+            </Widget>
+
+            <!-- Generate: nothing is sent to Player2 until you press this -->
             <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginLeft="10" MarginRight="10" MarginBottom="8"
                           Brush="ConversationItemBrush" Command.Click="ExecuteGenerate" IsVisible="@CanGenerate">
               <Children>
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                            Brush="ConversationItem.Text" Brush.FontSize="18" Text="Generate replies" />
+                            Brush="ConversationItem.Text" Brush.FontSize="18" Text="@GenerateLabel" />
               </Children>
             </ButtonWidget>
 

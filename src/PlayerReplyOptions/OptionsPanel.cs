@@ -75,6 +75,24 @@ namespace PlayerReplyOptions
         public Action OnGenerateRequested;
         public void ExecuteGenerate() => OnGenerateRequested?.Invoke();
 
+        // Text on the generate button: "Generate replies", "Generate openers", "Generate again".
+        private string _generateLabel = "Generate";
+        [DataSourceProperty]
+        public string GenerateLabel
+        {
+            get => _generateLabel;
+            set { if (value != _generateLabel) { _generateLabel = value; OnPropertyChangedWithValue(value); } }
+        }
+
+        // Your own direction for the AI, typed in the panel's text box ("ask about her brother", "be sarcastic").
+        private string _guidance = "";
+        [DataSourceProperty]
+        public string Guidance
+        {
+            get => _guidance;
+            set { if (value != _guidance) { _guidance = value ?? ""; OnPropertyChangedWithValue(value); } }
+        }
+
         // Called by the "New topic" button: asks for conversation starters instead of replies.
         public Action OnStartersRequested;
         public void ExecuteStarters() => OnStartersRequested?.Invoke();
@@ -96,17 +114,47 @@ namespace PlayerReplyOptions
             Layer = _gauntlet;
         }
 
+        private bool _typing;
+
         protected override void OnLateTick(float dt)
         {
             base.OnLateTick(dt);
+            if (!ViewModel.IsVisible) StopTyping();
+
             // Only take mouse clicks while the panel is open, so we never get in the game's way.
-            // We never take the keyboard: you can still type in AI Influence's box.
             if (ViewModel.IsVisible != _wasVisible)
             {
                 _wasVisible = ViewModel.IsVisible;
                 if (_wasVisible) _gauntlet.InputRestrictions.SetInputRestrictions(true, InputUsageMask.Mouse);
                 else _gauntlet.InputRestrictions.ResetInputRestrictions();
             }
+
+            // Keyboard: only while you are typing in OUR text box. Clicking it gives us the keyboard;
+            // pressing Enter, Generate, or closing the panel gives it back (so AI Influence's box works again).
+            bool boxFocused = ViewModel.IsVisible && _gauntlet.IsFocusedOnInput();
+            if (boxFocused && !_typing)
+            {
+                _typing = true;
+                _gauntlet.InputRestrictions.SetInputRestrictions(true, InputUsageMask.All);
+                _gauntlet.IsFocusLayer = true;
+                ScreenManager.TrySetFocus(_gauntlet);
+            }
+            else if (!boxFocused && _typing) StopTyping();
+
+            if (_typing && (TaleWorlds.InputSystem.Input.IsKeyPressed(TaleWorlds.InputSystem.InputKey.Enter) ||
+                            TaleWorlds.InputSystem.Input.IsKeyPressed(TaleWorlds.InputSystem.InputKey.NumpadEnter)))
+                StopTyping();
+        }
+
+        public void StopTyping()
+        {
+            if (!_typing) return;
+            _typing = false;
+            _gauntlet.UIContext?.EventManager?.ClearFocus();
+            _gauntlet.IsFocusLayer = false;
+            ScreenManager.TryLoseFocus(_gauntlet);
+            if (ViewModel.IsVisible) _gauntlet.InputRestrictions.SetInputRestrictions(true, InputUsageMask.Mouse);
+            else _gauntlet.InputRestrictions.ResetInputRestrictions();
         }
     }
 }
