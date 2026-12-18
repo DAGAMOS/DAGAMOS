@@ -1,11 +1,17 @@
 using System;
+using TaleWorlds.Core;
+using TaleWorlds.Engine.GauntletUI;
+using TaleWorlds.GauntletUI.BaseTypes;
+using TaleWorlds.InputSystem;
+using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
 
 namespace MovementSpeedSettings
 {
     // A "mission behavior" is a piece of code that runs inside a 3D scene.
-    // Every frame it looks at your character, works out if you are running, walking
-    // or crouching, and sets your speed to the game's normal speed times your slider.
+    // Every frame it looks at your character, works out if you are running, crouching
+    // or super sprinting, and sets your speed to the game's normal speed times your slider.
     public class PlayerSpeedBehavior : MissionLogic
     {
         // The game's own speed for your character, before our change.
@@ -21,8 +27,13 @@ namespace MovementSpeedSettings
         // Which character we are tracking (a new one appears after each scene load or respawn).
         private Agent _trackedAgent;
 
+        // Is super sprint switched on? Starts off in every new scene.
+        private bool _superSprint;
+
         public override void OnMissionTick(float dt)
         {
+            CheckSprintKey();
+
             Agent player = Agent.Main;
 
             // No player character right now (loading, dead, watching a cutscene): nothing to do.
@@ -84,8 +95,42 @@ namespace MovementSpeedSettings
             player.UpdateCustomDrivenProperties();
         }
 
+        // Turns super sprint on or off when you press the chosen key.
+        private void CheckSprintKey()
+        {
+            Settings settings = Settings.Instance;
+            if (settings == null || !settings.Enabled || settings.SprintKey == null)
+            {
+                return;
+            }
+
+            // Turn the key's name from the menu ("N") into the game's key value (InputKey.N).
+            if (!Enum.TryParse(settings.SprintKey.SelectedValue, out InputKey key) || !Input.IsKeyPressed(key))
+            {
+                return;
+            }
+
+            // Don't react while you're typing (for example in AI Influence's chat box).
+            if (IsTyping())
+            {
+                return;
+            }
+
+            _superSprint = !_superSprint;
+            InformationManager.DisplayMessage(new InformationMessage(
+                _superSprint ? "Super sprint: ON" : "Super sprint: OFF",
+                _superSprint ? Colors.Green : Colors.Gray));
+        }
+
+        // True when a text box on screen has the keyboard focus.
+        private static bool IsTyping()
+        {
+            var layer = ScreenManager.FocusedLayer as GauntletLayer;
+            return layer?.UIContext?.EventManager?.FocusedWidget is EditableTextWidget;
+        }
+
         // Picks the slider that matches what your character is doing right now.
-        private static float GetFactor(Agent player)
+        private float GetFactor(Agent player)
         {
             Settings settings = Settings.Instance;
             if (settings == null || !settings.Enabled)
@@ -97,9 +142,9 @@ namespace MovementSpeedSettings
             {
                 return settings.CrouchSpeed;
             }
-            if (player.WalkMode)
+            if (_superSprint)
             {
-                return settings.WalkSpeed;
+                return settings.SprintSpeed;
             }
             return settings.RunSpeed;
         }

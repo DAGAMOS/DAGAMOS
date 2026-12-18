@@ -1,6 +1,8 @@
 using MCM.Abstractions.Attributes;
 using MCM.Abstractions.Attributes.v2;
 using MCM.Abstractions.Base.Global;
+using MCM.Common;
+using System.Collections.Generic;
 
 namespace MovementSpeedSettings
 {
@@ -23,20 +25,41 @@ namespace MovementSpeedSettings
         public bool Enabled { get; set; } = true;
 
         // Each slider is a multiplier: 1.0 (shown as 100%) is the normal game speed,
-        // 1.5 (150%) is half again as fast, 0.5 (50%) is half as fast.
-        [SettingPropertyFloatingInteger("Running speed", 0.25f, 3f, "0%", Order = 1, RequireRestart = false,
+        // 1.5 (150%) is half again as fast, 10 (1000%) is ten times as fast.
+        [SettingPropertyFloatingInteger("Running speed", 0.25f, 10f, "0%", Order = 1, RequireRestart = false,
             HintText = "Your speed when moving normally (running). 100% is the game's normal speed.")]
         [SettingPropertyGroup("Speeds")]
         public float RunSpeed { get; set; } = 1f;
 
-        [SettingPropertyFloatingInteger("Walking speed", 0.25f, 3f, "0%", Order = 2, RequireRestart = false,
-            HintText = "Your speed while in walk mode. 100% is the game's normal speed.")]
-        [SettingPropertyGroup("Speeds")]
-        public float WalkSpeed { get; set; } = 1f;
-
-        [SettingPropertyFloatingInteger("Crouching speed", 0.25f, 3f, "0%", Order = 3, RequireRestart = false,
+        [SettingPropertyFloatingInteger("Crouching speed", 0.25f, 10f, "0%", Order = 2, RequireRestart = false,
             HintText = "Your speed while crouching. 100% is the game's normal speed.")]
         [SettingPropertyGroup("Speeds")]
         public float CrouchSpeed { get; set; } = 1f;
+
+        // Super sprint: press the chosen key once to turn it on, again to turn it off.
+        // While it's on, this speed replaces the running speed (crouching keeps its own speed).
+        [SettingPropertyFloatingInteger("Super sprint speed", 1f, 10f, "0%", Order = 0, RequireRestart = false,
+            HintText = "Your speed while super sprint is on. 100% is the game's normal speed.")]
+        [SettingPropertyGroup("Super sprint")]
+        public float SprintSpeed { get; set; } = 3f;
+
+        // A dropdown of keys to pick from. The number at the end (KeyNames.IndexOf...) picks the default.
+        [SettingPropertyDropdown("Super sprint toggle key", Order = 1, RequireRestart = false,
+            HintText = "Press this key in a scene to turn super sprint on or off.")]
+        [SettingPropertyGroup("Super sprint")]
+        public Dropdown<string> SprintKey { get; set; } = new Dropdown<string>(KeyNames, KeyNames.IndexOf("N"));
+
+        // The keys you can choose from. The names match the game's own key names (TaleWorlds InputKey).
+        // We leave out keys the game already uses for movement and fighting, like W, A, S, D, Space, E, Q.
+        private static readonly List<string> KeyNames = new List<string>
+        {
+            "B", "C", "G", "H", "J", "K", "L", "N", "O", "P", "T", "U", "V", "X", "Y", "Z",
+            "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D0",
+            "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+            "CapsLock", "Tab", "LeftAlt", "LeftControl", "RightControl", "RightShift",
+            "Insert", "Delete", "Home", "End", "PageUp", "PageDown",
+            "Numpad0", "Numpad1", "Numpad2", "Numpad3", "Numpad4", "Numpad5", "Numpad6", "Numpad7", "Numpad8", "Numpad9",
+            "MiddleMouseButton", "X1MouseButton", "X2MouseButton",
+        };
     }
 }
