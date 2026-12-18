@@ -111,7 +111,6 @@ namespace PlayerReplyOptions
             if (target.Hero != null)
             {
                 Hero h = target.Hero;
-                snap.HasMet = h.HasMet;
                 int rel = (int)h.GetRelationWithPlayer();
                 snap.Relation = (rel >= 20 ? "friendly" : rel <= -20 ? "hostile" : "neutral") + $" (relation {rel})";
                 var about = new List<string>();
@@ -135,16 +134,31 @@ namespace PlayerReplyOptions
                 }
                 catch (Exception) { }
                 snap.EventsContext = ContextBuilder.DescribeEvents(h, npc);
+
+                // Have we really talked before? Ask AI Influence how many talks it counted with the player.
+                // (The game's own "has met" flag turns on the moment a conversation opens, so it can't be trusted here.)
+                try
+                {
+                    if (AIInfluenceApi.IsReady)
+                        snap.HasMet = (AIInfluenceApi.Npcs.GetRelations(h.StringId)?.With("main_hero")?.Interactions ?? 0) > 0;
+                }
+                catch (Exception) { }
             }
             snap.SceneContext = ContextBuilder.DescribeScene(null, target.Place, null, target.Hero);
 
-            // Our own log: only lines that involve this person.
-            if (history == null || history.Count == 0)
-                history = ourOwnLog.Where(l => l.StartsWith(target.Name + ":") || l.StartsWith("Player:")).ToList();
-            if (history.Count > 0) snap.HasMet = true;
-            snap.RecentLines = history.Skip(Math.Max(0, history.Count - HistoryLines)).ToList();
+            // Only real spoken lines count as a past conversation ([System: ...] and [Event: ...] notes don't),
+            // and the greeting the NPC just said when the window opened doesn't either.
+            var spoken = (history ?? new List<string>()).Where(IsSpokenLine).ToList();
+            if (spoken.Count == 0) spoken = ourOwnLog.Where(IsSpokenLine).ToList();   // our log only holds lines with this person
+            // Talked before = AI Influence counted a talk, or the player actually said something to them.
+            bool pastTalk = snap.HasMet ||
+                            spoken.Any(l => l.StartsWith("Player:") || l.StartsWith(snap.PlayerName + ":"));
+            snap.HasMet = pastTalk;
+            snap.RecentLines = pastTalk ? spoken.Skip(Math.Max(0, spoken.Count - HistoryLines)).ToList() : new List<string>();
             return snap;
         }
+
+        private static bool IsSpokenLine(string l) => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith("[");
 
         // Background thread: ask Player2 and parse the answer. Throws on failure.
         public static List<ReplyOption> Generate(ConversationSnapshot s)
@@ -204,9 +218,8 @@ namespace PlayerReplyOptions
                 (resume
                     ? "- They have talked before. Mix: picking up an earlier topic from the history, following up on something " +
                       "the NPC said or promised, and bringing up a fresh topic (news, war, trade, a favor, a personal question).\n"
-                    : (s.HasMet
-                        ? "- They have met but have no recorded conversation. Mix greetings with reasons to talk.\n"
-                        : "- They have never met. Include introductions and greetings that fit a first meeting.\n")) +
+                    : "- This is their FIRST conversation: they have never spoken before. Write introductions and " +
+                      "first-meeting greetings. Do NOT refer to any past conversation, earlier meeting or shared history.\n") +
                 "- Each opener is 1 or 2 sentences, spoken in first person by the player, in a medieval tone.\n" +
                 "- Fit the relationship: warmer if friendly, guarded or sharp if hostile.\n" +
                 "- Use the scene, the news and events, and the player's description when they are relevant " +

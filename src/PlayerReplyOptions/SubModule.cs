@@ -39,8 +39,10 @@ namespace PlayerReplyOptions
         // Work finished in the background, waiting to be applied on the main thread.
         private static readonly ConcurrentQueue<Action> MainThreadQueue = new ConcurrentQueue<Action>();
 
-        // Our own short log of the conversation, used when AI Influence has no history for the speaker.
-        private static readonly List<string> OwnLog = new List<string>();
+        // Our own short log of each conversation (one per person), used when AI Influence has no history for them.
+        // Key: hero id for heroes, name for town residents.
+        private static readonly Dictionary<string, List<string>> OwnLogs = new Dictionary<string, List<string>>();
+        private static string _currentLogKey;
 
         // Each request gets a number; if a newer NPC line arrives, older answers are ignored.
         private static int _requestId;
@@ -73,7 +75,7 @@ namespace PlayerReplyOptions
         protected override void OnGameStart(Game game, IGameStarter starter)
         {
             base.OnGameStart(game, starter);
-            OwnLog.Clear();
+            OwnLogs.Clear();
             if (_layer == null)
             {
                 _layer = new ReplyOptionsLayer();
@@ -132,7 +134,9 @@ namespace PlayerReplyOptions
         private static void OnNpcSpoke(NpcLine line)
         {
             if (!line.PlayerPresent) return;
-            Remember($"{line.SpeakerName}: {line.Text}");
+            string key = line.SpeakerIsHero ? line.SpeakerId : line.SpeakerName;
+            Remember(key, $"{line.SpeakerName}: {line.Text}");
+            if (line.AddressedId == "main_hero") _currentLogKey = key;
 
             // Only offer replies when the NPC is talking to us.
             if (line.AddressedId != "main_hero" || _layer == null) return;
@@ -193,12 +197,12 @@ namespace PlayerReplyOptions
             string thinking;
             if (_pendingStarter != null)
             {
-                snapshot = ReplyGenerator.TakeStarterSnapshot(_pendingStarter, OwnLog.ToArray(), OptionCount);
+                snapshot = ReplyGenerator.TakeStarterSnapshot(_pendingStarter, LogFor(_pendingStarter.Hero?.StringId ?? _pendingStarter.Name), OptionCount);
                 thinking = "Thinking of conversation starters...";
             }
             else if (_pendingLine != null)
             {
-                snapshot = ReplyGenerator.TakeSnapshot(_pendingLine, OwnLog.ToArray(), OptionCount);
+                snapshot = ReplyGenerator.TakeSnapshot(_pendingLine, LogFor(_pendingLine.SpeakerIsHero ? _pendingLine.SpeakerId : _pendingLine.SpeakerName), OptionCount);
                 thinking = "Thinking of replies...";
             }
             else return;
@@ -245,7 +249,7 @@ namespace PlayerReplyOptions
         // AI Influence: the player said something. Hide the options until the NPC answers.
         private static void OnPlayerSpoke(PlayerLine line)
         {
-            Remember($"Player: {line.Text}");
+            if (_currentLogKey != null) Remember(_currentLogKey, $"Player: {line.Text}");
             if (_layer != null) HidePanel();
         }
 
@@ -288,10 +292,15 @@ namespace PlayerReplyOptions
             Say($"[Reply Options] Copied your reply to {_speakerName}.");
         }
 
-        private static void Remember(string entry)
+        private static string[] LogFor(string key) =>
+            key != null && OwnLogs.TryGetValue(key, out var log) ? log.ToArray() : new string[0];
+
+        private static void Remember(string key, string entry)
         {
-            OwnLog.Add(entry);
-            if (OwnLog.Count > 30) OwnLog.RemoveAt(0);
+            if (key == null) return;
+            if (!OwnLogs.TryGetValue(key, out var log)) OwnLogs[key] = log = new List<string>();
+            log.Add(entry);
+            if (log.Count > 30) log.RemoveAt(0);
         }
 
         // Shows a message in the bottom-left message log.
