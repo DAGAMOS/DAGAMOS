@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The game reads this file to learn about our mod: its name, what it needs, and which DLL to load. -->
+<Module>
+  <Name value="Player Reply Options" />
+  <Id value="PlayerReplyOptions" />
+  <Version value="v0.1.0" />
+  <SingleplayerModule value="true" />
+  <MultiplayerModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <DependedModules>
+    <!-- These must be loaded before us. AI Influence gives us its Submod API. -->
+    <DependedModule Id="Native" />
+    <DependedModule Id="SandBoxCore" />
+    <DependedModule Id="Sandbox" />
+    <DependedModule Id="AIInfluence" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="Native" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="SandBoxCore" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="Sandbox" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="AIInfluence" order="LoadBeforeThis" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="PlayerReplyOptions" />
+      <DLLName value="PlayerReplyOptions.dll" />
+      <!-- namespace.ClassName of our entry point in SubModule.cs -->
+      <SubModuleClassType value="PlayerReplyOptions.SubModule" />
+    </SubModule>
+  </SubModules>
+</Module>

@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+# AI Influence's own files must never be committed (its license forbids redistribution).
+libs/
+dist/
