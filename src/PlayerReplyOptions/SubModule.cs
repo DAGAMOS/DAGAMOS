@@ -53,6 +53,10 @@ namespace PlayerReplyOptions
 
         private float _heartbeatTimer;
 
+        // Where the panel was opened, so we can close it when you leave.
+        private static Mission _openedInMission;
+        private static bool _openedInConversation;
+
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
@@ -72,7 +76,7 @@ namespace PlayerReplyOptions
                 ScreenManager.AddGlobalLayer(_layer, false);
             }
             _layer.ViewModel.IsVisible = false;
-            Say($"Player Reply Options loaded (AI Influence API v{AIInfluenceApi.Version}). Ctrl+G: conversation starters.");
+            Say($"Player Reply Options loaded (AI Influence API v{AIInfluenceApi.Version}). Ctrl+G: conversation starters, Ctrl+H: hide panel.");
         }
 
         public override void OnGameEnd(Game game)
@@ -90,6 +94,15 @@ namespace PlayerReplyOptions
                 try { work(); }
                 catch (Exception e) { Say("[Reply Options] Error: " + e.Message); }
             }
+
+            // Ctrl+H: hide the panel.
+            bool ctrl = Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl);
+            if (ctrl && Input.IsKeyPressed(InputKey.H) && _layer != null)
+                HidePanel();
+
+            // Close the panel by itself when the conversation or scene it belongs to is over.
+            if (_layer != null && _layer.ViewModel.IsVisible && ContextEnded())
+                HidePanel();
 
             // Ctrl+G: conversation starters.
             if (Campaign.Current != null && _layer != null &&
@@ -156,6 +169,8 @@ namespace PlayerReplyOptions
             vm.Title = title;
             vm.Status = thinking;
             vm.IsVisible = true;
+            _openedInMission = Mission.Current;
+            _openedInConversation = Campaign.Current?.ConversationManager?.IsConversationInProgress ?? false;
 
             Task.Run(() =>
             {
@@ -183,8 +198,23 @@ namespace PlayerReplyOptions
         private static void OnPlayerSpoke(PlayerLine line)
         {
             Remember($"Player: {line.Text}");
-            _requestId++;
-            if (_layer != null) _layer.ViewModel.IsVisible = false;
+            if (_layer != null) HidePanel();
+        }
+
+        // True when you've left the place where the panel was opened:
+        // a different scene (or back to the map), or the dialogue window closed.
+        // (If it was opened on the map outside any conversation, use X or Ctrl+H.)
+        private static bool ContextEnded()
+        {
+            if (Mission.Current != _openedInMission) return true;
+            bool inConversation = Campaign.Current?.ConversationManager?.IsConversationInProgress ?? false;
+            return _openedInConversation && !inConversation;
+        }
+
+        private static void HidePanel()
+        {
+            _requestId++;   // ignore any answer still on its way
+            _layer.ViewModel.IsVisible = false;
         }
 
         // You clicked an option.
