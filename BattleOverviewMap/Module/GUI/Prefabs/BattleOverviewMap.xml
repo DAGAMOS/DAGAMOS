@@ -1,0 +1,17 @@
+<!--
+  The map's layout. It is just one full-screen invisible container holding our own BattleMapWidget
+  (written in C#, see BattleMapWidget.cs). That widget picks its own size and corner from the
+  mod's settings and draws the terrain and the soldiers itself.
+  DoNotAcceptEvents means the map never steals your mouse clicks.
+-->
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+      <Children>
+        <BattleMapWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="360" SuggestedHeight="360"
+                         HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="20" MarginTop="20"
+                         DoNotAcceptEvents="true" />
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>
