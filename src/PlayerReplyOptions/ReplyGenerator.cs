@@ -158,6 +158,18 @@ namespace PlayerReplyOptions
             return snap;
         }
 
+        // Safety net: one paragraph, no line breaks, and never longer than MaxReplyChars
+        // (cut at the end of a sentence when possible).
+        private const int MaxReplyChars = 450;
+        private static string OneParagraph(string text)
+        {
+            string t = System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\s+", " ").Trim().Trim('"');
+            if (t.Length <= MaxReplyChars) return t;
+            string cut = t.Substring(0, MaxReplyChars);
+            int end = Math.Max(cut.LastIndexOf(". "), Math.Max(cut.LastIndexOf("! "), cut.LastIndexOf("? ")));
+            return end > 100 ? cut.Substring(0, end + 1) : cut.TrimEnd() + "...";
+        }
+
         private static bool IsSpokenLine(string l) => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith("[");
 
         // Background thread: ask Player2 and parse the answer. Throws on failure.
@@ -170,7 +182,11 @@ namespace PlayerReplyOptions
                 "The NPC just finished speaking and is waiting for the player's answer. " +
                 $"Write exactly {s.OptionCount} different replies the player could say next.\n" +
                 "Rules:\n" +
-                "- Each reply is 1 or 2 sentences, spoken in first person by the player, in a medieval tone.\n" +
+                "- Each reply is spoken in first person by the player, in a medieval tone.\n" +
+                "- Length: one paragraph at most (about 60 words max), no line breaks. Most should be shorter.\n" +
+                "- Format: put actions or gestures between asterisks, then the spoken words without quotes, " +
+                "e.g. *bows slightly* Well met, my lady. Actions are optional; use them only when they add something.\n" +
+
                 "- Write in the same language the NPC used.\n" +
                 "- Make the first reply fit the player's personality traits most closely.\n" +
                 "- Make the others clearly different in intent and tone (for example: diplomatic, bold or threatening, " +
@@ -220,7 +236,11 @@ namespace PlayerReplyOptions
                       "the NPC said or promised, and bringing up a fresh topic (news, war, trade, a favor, a personal question).\n"
                     : "- This is their FIRST conversation: they have never spoken before. Write introductions and " +
                       "first-meeting greetings. Do NOT refer to any past conversation, earlier meeting or shared history.\n") +
-                "- Each opener is 1 or 2 sentences, spoken in first person by the player, in a medieval tone.\n" +
+                "- Each opener is spoken in first person by the player, in a medieval tone.\n" +
+                "- Length: one paragraph at most (about 60 words max), no line breaks. Most should be shorter.\n" +
+                "- Format: put actions or gestures between asterisks, then the spoken words without quotes, " +
+                "e.g. *bows slightly* Well met, my lady. Actions are optional; use them only when they add something.\n" +
+
                 "- Fit the relationship: warmer if friendly, guarded or sharp if hostile.\n" +
                 "- Use the scene, the news and events, and the player's description when they are relevant " +
                 "(for example: mention the war, the siege, a recent battle, the NPC's mood). Don't force them in.\n" +
@@ -273,7 +293,7 @@ namespace PlayerReplyOptions
             List<string> tones = Json.FindAllStrings(answer, "tone");
             for (int i = 0; i < texts.Count; i++)
                 if (!string.IsNullOrWhiteSpace(texts[i]))
-                    result.Add(new ReplyOption { Text = texts[i].Trim(), Tone = i < tones.Count ? tones[i].Trim() : "" });
+                    result.Add(new ReplyOption { Text = OneParagraph(texts[i]), Tone = i < tones.Count ? tones[i].Trim() : "" });
 
             if (result.Count == 0)
             {
@@ -281,7 +301,7 @@ namespace PlayerReplyOptions
                 {
                     string l = raw.Trim().TrimStart('-', '*', ' ', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', ')').Trim();
                     if (l.Length > 3 && !l.StartsWith("{") && !l.StartsWith("}"))
-                        result.Add(new ReplyOption { Text = l, Tone = "" });
+                        result.Add(new ReplyOption { Text = OneParagraph(l), Tone = "" });
                 }
             }
             return result;

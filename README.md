@@ -16,6 +16,7 @@ Status: step 3, first working version of the options panel.
 - `StarterTarget.cs`: finds who you want to talk to for conversation starters (Ctrl+G or "New topic").
 - `ContextBuilder.cs`: player description, scene and events context for the prompts.
 - `Module/player_description.txt`: optional extra notes. The main description comes from AI Influence's per-campaign `playerdescription.txt`.
+- `AutoSend.cs`: the Send button (API in scenes; paste + Enter into the Talk box in the dialogue window).
 - `Json.cs`: small JSON helpers.
 
 ## Requirements

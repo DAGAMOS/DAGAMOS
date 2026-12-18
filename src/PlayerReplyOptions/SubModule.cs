@@ -98,6 +98,7 @@ namespace PlayerReplyOptions
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
+            AutoSend.Tick();
             while (MainThreadQueue.TryDequeue(out Action work))
             {
                 try { work(); }
@@ -238,10 +239,8 @@ namespace PlayerReplyOptions
 
                     int n = 1;
                     foreach (ReplyOption o in options)
-                        vm.Options.Add(new ReplyOptionVM(n++, o.Tone, o.Text, OnOptionSelected));
-                    vm.Status = _place == TalkPlace.SceneCircle
-                        ? "Click one to say it."
-                        : "Click one to copy it, then paste it with Ctrl+V and send.";
+                        vm.Options.Add(new ReplyOptionVM(n++, o.Tone, o.Text, OnOptionSelected, OnOptionSend));
+                    vm.Status = "Click a reply to copy it, or Send to send it as is.";
                 });
             });
         }
@@ -277,19 +276,33 @@ namespace PlayerReplyOptions
             _layer.ViewModel.IsVisible = false;
         }
 
-        // You clicked an option.
+        // You clicked an option card: copy it so you can edit before sending.
         private static void OnOptionSelected(string text)
         {
+            Input.SetClipboardText(text);
+            _layer.ViewModel.Status = "Copied! Paste it with Ctrl+V, edit if you like, and send.";
+        }
+
+        // You clicked "Send" on an option card: send it as is.
+        private static void OnOptionSend(string text)
+        {
+            // Scene: the API says it for you.
             if (_place == TalkPlace.SceneCircle && AIInfluenceApi.Scene.SubmitPlayerLine(ModId, text))
             {
-                _layer.ViewModel.IsVisible = false;
+                HidePanel();
                 return;
             }
 
-            // Dialogue window (or the scene call failed): copy it for pasting.
+            // Dialogue window: paste + Enter into AI Influence's Talk box, if it's open.
+            if (AutoSend.TextBoxIsOpen())
+            {
+                AutoSend.Start(text);
+                HidePanel();
+                return;
+            }
+
             Input.SetClipboardText(text);
-            _layer.ViewModel.Status = "Copied! Paste it with Ctrl+V and send.";
-            Say($"[Reply Options] Copied your reply to {_speakerName}.");
+            _layer.ViewModel.Status = "Open \"Talk\" first, then press Send again. (It's copied too, so Ctrl+V works.)";
         }
 
         private static string[] LogFor(string key) =>

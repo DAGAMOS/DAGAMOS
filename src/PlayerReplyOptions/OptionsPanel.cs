@@ -16,9 +16,11 @@ namespace PlayerReplyOptions
     public class ReplyOptionVM : ViewModel
     {
         private readonly Action<string> _onSelect;
-        public ReplyOptionVM(int number, string tone, string text, Action<string> onSelect)
+        private readonly Action<string> _onSend;
+        public ReplyOptionVM(int number, string tone, string text, Action<string> onSelect, Action<string> onSend)
         {
             _onSelect = onSelect;
+            _onSend = onSend;
             Number = number.ToString();
             Tone = (tone ?? "").ToUpperInvariant();
             Text = text;
@@ -31,6 +33,9 @@ namespace PlayerReplyOptions
 
         // Called by the button in the layout file (Command.Click="ExecuteSelect").
         public void ExecuteSelect() => _onSelect(Text);
+
+        // Called by the small "Send" button on the card.
+        public void ExecuteSend() => _onSend(Text);
     }
 
     // The whole panel.

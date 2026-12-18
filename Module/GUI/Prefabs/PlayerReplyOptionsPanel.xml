@@ -100,34 +100,47 @@
                     <ListPanel DataSource="{Options}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="2"
                                StackLayout.LayoutMethod="VerticalTopToBottom">
                       <ItemTemplate>
-                        <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="5"
-                                      Brush="ConversationItemBrush" Command.Click="ExecuteSelect" DoNotPassEventsToChildren="true">
+                        <!-- One card: click the text to copy it, or "Send" to send it as is. -->
+                        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="5" StackLayout.LayoutMethod="HorizontalLeftToRight">
                           <Children>
-                            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight"
-                                       MarginLeft="6" MarginRight="8" MarginTop="5" MarginBottom="5">
+                            <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+                                          Brush="ConversationItemBrush" Command.Click="ExecuteSelect" DoNotPassEventsToChildren="true">
                               <Children>
-                                <!-- Number badge -->
-                                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" VerticalAlignment="Top"
-                                        Sprite="BlankWhiteSquare_9" Color="#E4C59B33">
+                                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight"
+                                           MarginLeft="6" MarginRight="8" MarginTop="5" MarginBottom="5">
                                   <Children>
-                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                                                Brush="Popup.Button.Text" Brush.FontSize="12" Brush.FontColor="#E4C59BFF" Text="@Number" />
-                                  </Children>
-                                </Widget>
-                                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="6" StackLayout.LayoutMethod="VerticalTopToBottom">
-                                  <Children>
-                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@HasTone"
-                                                Brush="Popup.Description.Text" Brush.FontSize="11" Brush.FontColor="#E4C59BFF"
-                                                Brush.TextHorizontalAlignment="Left" Text="@Tone" />
-                                    <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="1"
-                                                    Brush="ConversationItem.Text" Brush.FontSize="15"
-                                                    Brush.TextHorizontalAlignment="Left" Text="@Text" />
+                                    <!-- Number badge -->
+                                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" VerticalAlignment="Top"
+                                            Sprite="BlankWhiteSquare_9" Color="#E4C59B33">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                                    Brush="Popup.Button.Text" Brush.FontSize="12" Brush.FontColor="#E4C59BFF" Text="@Number" />
+                                      </Children>
+                                    </Widget>
+                                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="6" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" IsVisible="@HasTone"
+                                                    Brush="Popup.Description.Text" Brush.FontSize="11" Brush.FontColor="#E4C59BFF"
+                                                    Brush.TextHorizontalAlignment="Left" Text="@Tone" />
+                                        <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="1"
+                                                        Brush="ConversationItem.Text" Brush.FontSize="15"
+                                                        Brush.TextHorizontalAlignment="Left" Text="@Text" />
+                                      </Children>
+                                    </ListPanel>
                                   </Children>
                                 </ListPanel>
                               </Children>
-                            </ListPanel>
+                            </ButtonWidget>
+                            <!-- Send as is -->
+                            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="52" SuggestedHeight="28" MarginLeft="4" VerticalAlignment="Center"
+                                          Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteSend" DoNotPassEventsToChildren="true">
+                              <Children>
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                            Brush="Popup.Button.Text" Brush.FontSize="12" Text="Send" />
+                              </Children>
+                            </ButtonWidget>
                           </Children>
-                        </ButtonWidget>
+                        </ListPanel>
                       </ItemTemplate>
                     </ListPanel>
 
