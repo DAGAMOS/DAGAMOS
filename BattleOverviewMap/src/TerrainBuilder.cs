@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -10,7 +11,7 @@ namespace BattleOverviewMap
     // classic relief map, adds hill shading, and turns it into a texture the UI can draw.
     internal static class TerrainBuilder
     {
-        private const int Resolution = 256;   // The picture is 256 x 256 pixels.
+        private const int Resolution = 320;   // The picture is 320 x 320 pixels.
 
         // Pick the square of the world to show: the battle border plus a small margin.
         public static void ComputeWorldArea(Mission mission)
@@ -51,7 +52,7 @@ namespace BattleOverviewMap
             MapData.WorldSize = size;
         }
 
-        public static Texture Build(Mission mission, bool darkenOutside)
+        public static Texture Build(Mission mission, bool darkenOutside, bool showObjects)
         {
             Scene scene = mission.Scene;
             int n = Resolution;
@@ -73,6 +74,26 @@ namespace BattleOverviewMap
                 }
             }
             float range = Math.Max(hi - lo, 1f);
+
+            // 1b) Buildings, walls, rocks, fences...: drop an invisible "ray" straight down onto each
+            // pixel. If it lands on something solid above the ground, that's an object, and we
+            // remember how tall it is.
+            var objectHeight = new float[n * n];
+            if (showObjects)
+            {
+                for (int py = 0; py < n; py++)
+                {
+                    for (int px = 0; px < n; px++)
+                    {
+                        int i = py * n + px;
+                        float x = MapData.WorldMinX + (px + 0.5f) * step;
+                        float y = MapData.WorldMinY + MapData.WorldSize - (py + 0.5f) * step;
+                        float top = scene.GetGroundHeightAtPosition(new Vec3(x, y, heights[i] + 40f));
+                        float above = top - heights[i];
+                        if (above > 0.7f && above < 40f) objectHeight[i] = above;
+                    }
+                }
+            }
 
             // 2) Turn heights into colors.
             var rgba = new byte[n * n * 4];
@@ -100,6 +121,19 @@ namespace BattleOverviewMap
                         (int)Math.Floor(heights[i] / 5f) != (int)Math.Floor(hd / 5f))
                         contour = 0.85f;
 
+                    float oh = objectHeight[i];
+                    if (oh > 0f)
+                    {
+                        // Objects are stone-grey; taller ones (roofs, towers) a bit lighter.
+                        // A dark rim where the object meets open ground makes shapes easy to read.
+                        float lift = Math.Min(oh / 12f, 1f);
+                        r = 0.42f + 0.25f * lift; g = 0.39f + 0.23f * lift; b = 0.35f + 0.20f * lift;
+                        bool edge = objectHeight[py * n + Math.Max(px - 1, 0)] <= 0f || objectHeight[py * n + Math.Min(px + 1, n - 1)] <= 0f
+                                 || objectHeight[Math.Max(py - 1, 0) * n + px] <= 0f || objectHeight[Math.Min(py + 1, n - 1) * n + px] <= 0f;
+                        shade = edge ? 0.55f : 1f;
+                        contour = 1f;
+                    }
+
                     float k = shade * contour;
                     if (darkenOutside)
                     {
@@ -115,7 +149,51 @@ namespace BattleOverviewMap
                 }
             }
 
+            if (showObjects) PaintTrees(scene, rgba, n, step);
+
             return CreateTexture("battle_overview_map_terrain", rgba, n, n);
+        }
+
+        // Trees: we look through the scene's objects for ones named like trees and paint a dark
+        // green round treetop the size of the tree on the picture.
+        private static void PaintTrees(Scene scene, byte[] rgba, int n, float step)
+        {
+            var entities = new List<GameEntity>();
+            scene.GetEntities(ref entities);
+            foreach (GameEntity e in entities)
+            {
+                string name = e.Name;
+                if (string.IsNullOrEmpty(name) || name.IndexOf("tree", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (!e.IsVisibleIncludeParents()) continue;
+
+                Vec3 min = e.GlobalBoxMin, max = e.GlobalBoxMax;
+                Vec3 center = e.GlobalPosition;
+                float radius = Math.Max(max.x - min.x, max.y - min.y) / 2f;
+                if (float.IsNaN(radius) || radius <= 0f || radius > 15f) radius = 3f;
+                radius = Math.Max(radius, 1.5f);
+
+                if (!MapData.ToMap(center.x, center.y, out float u, out float v)) continue;
+                float cx = u * n, cy = v * n, rp = radius / step;
+                int x0 = (int)(cx - rp), x1 = (int)(cx + rp) + 1, y0 = (int)(cy - rp), y1 = (int)(cy + rp) + 1;
+                for (int py = Math.Max(y0, 0); py <= Math.Min(y1, n - 1); py++)
+                    for (int px = Math.Max(x0, 0); px <= Math.Min(x1, n - 1); px++)
+                    {
+                        float dx = px + 0.5f - cx, dy = py + 0.5f - cy;
+                        float d = (float)Math.Sqrt(dx * dx + dy * dy) / Math.Max(rp, 0.5f);
+                        if (d > 1f) continue;
+                        // Darker toward the rim so neighbouring trees stay separate.
+                        float k = d > 0.75f ? 0.7f : 1f;
+                        int i = (py * n + px) * 4;
+                        Blend(rgba, i, 0.12f * k, 0.30f * k, 0.12f * k, 0.85f);
+                    }
+            }
+        }
+
+        private static void Blend(byte[] rgba, int i, float r, float g, float b, float a)
+        {
+            rgba[i] = ToByte(rgba[i] / 255f * (1f - a) + r * a);
+            rgba[i + 1] = ToByte(rgba[i + 1] / 255f * (1f - a) + g * a);
+            rgba[i + 2] = ToByte(rgba[i + 2] / 255f * (1f - a) + b * a);
         }
 
         // A relief-map palette: dark green lowlands, light green, tan, brown, pale rocky tops.

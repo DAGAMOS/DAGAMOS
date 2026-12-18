@@ -12,7 +12,7 @@ namespace BattleOverviewMap
     // Anywhere in our code, Settings.Instance gives us the current values.
     public class Settings : AttributeGlobalSettings<Settings>
     {
-        public override string Id => "BattleOverviewMap_v1";
+        public override string Id => "BattleOverviewMap_v2";
         public override string DisplayName => "Battle Overview Map";
         public override string FolderName => "BattleOverviewMap";
         public override string FormatType => "json";
@@ -37,14 +37,14 @@ namespace BattleOverviewMap
         [SettingPropertyBool("Shown when a battle starts", Order = 3, RequireRestart = false,
             HintText = "When on, the map is already open when a battle begins.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
-        public bool ShowOnStart { get; set; } = false;
+        public bool ShowOnStart { get; set; } = true;
 
         // ---------- Look ----------
 
         [SettingPropertyInteger("Map size", 150, 900, "0 px", Order = 0, RequireRestart = false,
             HintText = "Width and height of the map on screen.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
-        public int MapSize { get; set; } = 360;
+        public int MapSize { get; set; } = 300;
 
         [SettingPropertyDropdown("Screen corner", Order = 1, RequireRestart = false,
             HintText = "Which corner of the screen the map sits in.")]
@@ -54,7 +54,7 @@ namespace BattleOverviewMap
         [SettingPropertyFloatingInteger("Opacity", 0.2f, 1f, "0%", Order = 2, RequireRestart = false,
             HintText = "How see-through the map is. 100% is fully solid.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
-        public float Opacity { get; set; } = 0.9f;
+        public float Opacity { get; set; } = 0.5f;
 
         [SettingPropertyFloatingInteger("Soldier dot size", 2f, 12f, "0.0", Order = 3, RequireRestart = false,
             HintText = "Size of each soldier's dot on the map.")]
@@ -65,6 +65,11 @@ namespace BattleOverviewMap
             HintText = "Color the ground by height (green low, brown and white high) with hill shading. Off = plain dark background.")]
         [SettingPropertyGroup("Look", GroupOrder = 1)]
         public bool ShowTerrain { get; set; } = true;
+
+        [SettingPropertyBool("Show buildings, walls and trees", Order = 6, RequireRestart = false,
+            HintText = "Draw houses, walls, rocks and fences in grey and trees as dark green circles. Takes effect from the next battle.")]
+        [SettingPropertyGroup("Look", GroupOrder = 1)]
+        public bool ShowObjects { get; set; } = true;
 
         [SettingPropertyBool("Darken outside the battle border", Order = 5, RequireRestart = false,
             HintText = "Darken the ground outside the battle's border. Takes effect from the next battle.")]

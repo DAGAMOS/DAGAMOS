@@ -32,8 +32,8 @@ namespace BattleOverviewMap
             int corner = s.Corner?.SelectedIndex ?? 0;
             HorizontalAlignment = (corner == 1 || corner == 3) ? HorizontalAlignment.Left : HorizontalAlignment.Right;
             VerticalAlignment = (corner == 2 || corner == 3) ? VerticalAlignment.Bottom : VerticalAlignment.Top;
-            // Leave room at the top/bottom so we don't cover the game's own compass and health bars.
-            MarginTop = 70f; MarginBottom = 120f; MarginLeft = 20f; MarginRight = 20f;
+            // Tucked right into the corner, so it takes as little space as possible.
+            MarginTop = 0f; MarginBottom = 0f; MarginLeft = 0f; MarginRight = 0f;
         }
 
         protected override void OnRender(TwoDimensionContext twoDimensionContext, TwoDimensionDrawContext drawContext)

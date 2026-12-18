@@ -108,7 +108,7 @@ namespace BattleOverviewMap
             {
                 _terrainBuilt = true;
                 TerrainBuilder.ComputeWorldArea(Mission);
-                MapData.TerrainTexture = TerrainBuilder.Build(Mission, s.DarkenOutside);
+                MapData.TerrainTexture = TerrainBuilder.Build(Mission, s.DarkenOutside, s.ShowObjects);
             }
 
             UpdateDots(s);
