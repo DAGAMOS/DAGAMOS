@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A "monster" is the game's word for a body type's physics: weight, health, eye height and so on.
+  Every race needs a monster with the same id, plus variants the game asks for by suffix:
+  _child (kids), _settlement / _settlement_slow / _settlement_fast (walking around towns).
+  Each one starts from the matching human monster (base_monster) and changes only a few values.
+-->
+<Monsters>
+  <!-- Heavier, so giants push through crowds and are hard to shove. hit_points is used for
+       troops and custom battles; campaign heroes get their health from the Mod Options bonus. -->
+  <Monster id="giant" base_monster="human" weight="135" hit_points="140" />
+  <Monster id="giant_child" base_monster="human_child" weight="45" />
+  <Monster id="giant_settlement" base_monster="human_settlement" weight="135" />
+  <Monster id="giant_settlement_slow" base_monster="human_settlement_slow" weight="135" />
+  <Monster id="giant_settlement_fast" base_monster="human_settlement_fast" weight="135" />
+</Monsters>

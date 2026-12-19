@@ -1,0 +1,4 @@
+# Your own giant's story. Write anything you want NPCs to know or sense about you:
+# where you come from, your family, your reputation, how you lost your eye...
+# It is added to the conversation whenever you are a giant and talk to someone.
+# Write in English. Lines starting with # are not sent to the AI. Leave it empty for none.
