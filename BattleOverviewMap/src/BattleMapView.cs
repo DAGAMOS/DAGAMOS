@@ -76,6 +76,7 @@ namespace BattleOverviewMap
                 if (!_reportedError)
                 {
                     _reportedError = true;
+                    TerrainBuilder.Log("error: " + e);   // Full details go to the game's log file.
                     InformationManager.DisplayMessage(new InformationMessage(
                         "Battle Overview Map hit an error and turned itself off for this battle: " + e.Message, Colors.Red));
                 }
@@ -157,10 +158,15 @@ namespace BattleOverviewMap
         {
             MapData.Dots.Clear();
             MapData.HasPlayer = false;
+            // Walking around a town, village or castle (no fight going on): everyone who isn't
+            // in your group is a grey neutral dot, even guards, instead of an "enemy" red.
+            bool calm = Mission.Mode == MissionMode.StartUp;
 
             foreach (Agent agent in Mission.Agents)
             {
                 if (!agent.IsActive()) continue;
+                // Town animals (chickens, cats...) aren't people or horses: skip them.
+                if (!agent.IsHuman && !agent.IsMount) continue;
                 // A ridden horse isn't drawn: the rider's dot stands for both.
                 if (agent.IsMount && agent.RiderAgent != null) continue;
 
@@ -191,10 +197,10 @@ namespace BattleOverviewMap
                 {
                     U = u,
                     V = v,
-                    Color = ColorFor(agent.Team, s),
+                    Color = calm && agent.Team != Mission.PlayerTeam ? Neutral : ColorFor(agent.Team, s),
                     SizeScale = agent.IsHero ? 1.5f : 1f,
                     Shape = agent.HasMount ? UnitShape.Cavalry
-                          : agent.IsRangedCached ? UnitShape.Ranged
+                          : agent.Equipment != null && agent.IsRangedCached ? UnitShape.Ranged
                           : UnitShape.Infantry,
                 });
             }
