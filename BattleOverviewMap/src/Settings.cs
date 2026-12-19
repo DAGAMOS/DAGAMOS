@@ -44,6 +44,11 @@ namespace BattleOverviewMap
         [SettingPropertyGroup("General", GroupOrder = 0)]
         public bool ShowOnStart { get; set; } = true;
 
+        [SettingPropertyBool("Also in towns, villages and castles", Order = 4, RequireRestart = false,
+            HintText = "When on, the map also works when you walk around settlements, hideouts and arenas, not only in battles.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public bool ShowOutsideBattles { get; set; } = true;
+
         // ---------- Look ----------
 
         [SettingPropertyInteger("Map size", 150, 900, "0 px", Order = 0, RequireRestart = false,

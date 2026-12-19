@@ -92,7 +92,7 @@ namespace BattleOverviewMap
             Settings s = SubModule.CurrentSettings;
             _elapsed += _lastDt;
             AgeCasualties(_lastDt);   // Even while hidden, so old ones don't flash when you reopen it.
-            if (_reportedError || _layer == null || !s.Enabled || Mission == null || !IsBattleMode(Mission.Mode)
+            if (_reportedError || _layer == null || !s.Enabled || Mission == null || !IsMapMode(Mission.Mode, s)
                 || MissionScreen.IsPhotoModeEnabled)
             {
                 MapData.Visible = false;
@@ -368,8 +368,13 @@ namespace BattleOverviewMap
             return Enemies;
         }
 
-        private static bool IsBattleMode(MissionMode mode) =>
-            mode == MissionMode.Battle || mode == MissionMode.Deployment || mode == MissionMode.Stealth;
+        // When the map may show. Battles always; towns, villages, castles, hideouts,
+        // arenas and tournaments too if that setting is on. Never during conversations,
+        // trading or cutscenes.
+        private static bool IsMapMode(MissionMode mode, Settings s) =>
+            mode == MissionMode.Battle || mode == MissionMode.Deployment || mode == MissionMode.Stealth
+            || (s.ShowOutsideBattles && (mode == MissionMode.StartUp || mode == MissionMode.Duel
+                                         || mode == MissionMode.Tournament));
 
         private static bool IsTyping()
         {
