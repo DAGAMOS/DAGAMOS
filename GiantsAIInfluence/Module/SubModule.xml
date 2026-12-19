@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An add-on for Giants of Calradia: tells AI Influence's NPCs about giants.
+     It only uses AI Influence's official Submod API (AIInfluence.Modding.dll). -->
+<Module>
+  <Name value="Giants of Calradia - AI Influence Lore" />
+  <Id value="GiantsOfCalradia.AIInfluence" />
+  <Version value="v1.0.0" />
+  <SingleplayerModule value="true" />
+  <MultiplayerModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <DependedModules>
+    <DependedModule Id="GiantsOfCalradia" />
+    <DependedModule Id="AIInfluence" />
+  </DependedModules>
+  <SubModules>
+    <SubModule>
+      <Name value="GiantsOfCalradia.AIInfluence" />
+      <DLLName value="GiantsOfCalradia.AIInfluence.dll" />
+      <SubModuleClassType value="GiantsOfCalradia.AIInfluence.SubModule" />
+      <Tags />
+    </SubModule>
+  </SubModules>
+</Module>

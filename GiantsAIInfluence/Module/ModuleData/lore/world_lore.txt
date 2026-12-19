@@ -1,0 +1,11 @@
+# What EVERY character in Calradia knows about giants.
+# AI Influence adds this text to every NPC's prompt, so keep it short.
+# Write it in English (the AI answers in your game's language by itself).
+# Lines starting with # are notes for you and are not sent to the AI.
+Giants live in Calradia, though they are rare and most people never meet one.
+A giant stands well over two metres tall, broad and heavy, and is far stronger and tougher than any man.
+Calradians call them the Tall Folk. Old tales say they were the first people of the high mountains, who withdrew from the lowlands when the Empire's roads and cities spread.
+Giants live as long as humans and are people like any other in mind and feeling: some are kind, some cruel, some clever, some simple.
+Common folk stare at them, children point, some think a giant is an ill omen; nobles see a giant as a prized warrior, or as a danger.
+A giant's size is obvious to anyone who sees them, and it shapes how others treat them.
+Giants marry humans rarely; the child of a giant is usually a giant too.

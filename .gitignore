@@ -5,3 +5,5 @@ obj/
 # AI Influence's own files must never be committed (its license forbids redistribution).
 libs/
 dist/
+# Generated from the game's own skins.xml by Giants/tools/make_giant_skins.py
+Giants/Module/ModuleData/giant_skins.xml

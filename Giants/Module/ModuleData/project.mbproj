@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tells the game engine to load our race file. type="skin" means "body/race definitions". -->
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="solution">
+  <file id="giants_skins" name="ModuleData/giant_skins.xml" type="skin" />
+</base>
