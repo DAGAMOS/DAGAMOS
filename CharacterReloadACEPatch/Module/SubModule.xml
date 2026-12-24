@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Compatibility patch: lets "Character Reload Fix" and "Advanced Character Editor" run together.
+  It switches off only Character Reload's appearance-editor parts, so ACE owns the face/body editor.
+  It does not contain or change any file from either mod.
+-->
+<Module>
+  <Name value="Character Reload - ACE Compatibility Patch" />
+  <Id value="CharacterReloadACEPatch" />
+  <Version value="v1.0.0" />
+  <SingleplayerModule value="true" />
+  <MultiplayerModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <DependedModules>
+    <!-- Listing both mods here makes the launcher load them BEFORE this patch. -->
+    <DependedModule Id="Bannerlord.Harmony" />
+    <DependedModule Id="Native" />
+    <DependedModule Id="CharacterReload" />
+    <DependedModule Id="AdvancedCharacterEditor" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="Bannerlord.Harmony" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="Native" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="CharacterReload" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="AdvancedCharacterEditor" order="LoadBeforeThis" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="CharacterReloadACEPatch" />
+      <DLLName value="CharacterReloadACEPatch.dll" />
+      <SubModuleClassType value="CharacterReloadACEPatch.SubModule" />
+    </SubModule>
+  </SubModules>
+</Module>
