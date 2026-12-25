@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Stops the crash that happens when a second cutscene popup opens after a HotScenes scene
+  was shown with Hot Scenes Position Switcher. Contains no files from either mod.
+-->
+<Module>
+  <Name value="HotScenes Position Switcher - Crash Fix" />
+  <Id value="HotScenesSwitcherCrashFix" />
+  <Version value="v1.0.0" />
+  <SingleplayerModule value="true" />
+  <MultiplayerModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <DependedModules>
+    <DependedModule Id="Bannerlord.Harmony" />
+    <DependedModule Id="Native" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="Bannerlord.Harmony" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="Native" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="HotScenesPositionSwitcher" order="LoadBeforeThis" optional="true" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="HotScenesSwitcherCrashFix" />
+      <DLLName value="HotScenesSwitcherCrashFix.dll" />
+      <SubModuleClassType value="HotScenesSwitcherCrashFix.SubModule" />
+    </SubModule>
+  </SubModules>
+</Module>
