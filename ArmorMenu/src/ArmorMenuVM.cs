@@ -45,7 +45,6 @@ namespace ArmorMenu
     {
         private readonly Action<bool> _onAll;
         private readonly Action _onClose;
-        private bool _isVisible;
         private readonly Action<int> _onStep;
         private string _hint = "";
         private string _personName = "";
@@ -67,7 +66,6 @@ namespace ArmorMenu
         }
 
         [DataSourceProperty] public MBBindingList<ArmorRowVM> Rows { get; } = new MBBindingList<ArmorRowVM>();
-        [DataSourceProperty] public bool IsVisible { get => _isVisible; set { if (value != _isVisible) { _isVisible = value; OnPropertyChangedWithValue(value); } } }
         [DataSourceProperty] public string Hint { get => _hint; set { if (value != _hint) { _hint = value; OnPropertyChangedWithValue(value); } } }
 
         // Whose armor is shown, and "2 of 7" under it.

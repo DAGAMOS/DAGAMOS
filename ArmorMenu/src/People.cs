@@ -9,7 +9,7 @@ namespace ArmorMenu
     // Works out who can be picked in the menu.
     public static class People
     {
-        private const float AdultAge = 18f;
+        public const float AdultAge = 18f;
 
         // You first, then everyone suitable nearby, closest first.
         public static List<Agent> Around(Agent player, float distance)
@@ -26,7 +26,8 @@ namespace ArmorMenu
         public static bool IsSuitable(Agent agent, Agent player)
         {
             if (agent == null || !agent.IsActive() || !agent.IsHuman || agent.AgentVisuals == null || !IsAdult(agent)) return false;
-            return agent == player || agent.Mission.Mode == MissionMode.StartUp || !agent.IsEnemyOf(player);
+            return agent == player || agent.Mission.Mode == MissionMode.StartUp
+                || agent.Mission.Mode == MissionMode.Conversation || !agent.IsEnemyOf(player);
         }
 
         // Both the body in the scene and the character behind it must be 18 or older.

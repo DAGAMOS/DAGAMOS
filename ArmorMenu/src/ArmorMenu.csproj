@@ -15,6 +15,7 @@
     <!-- The game's libraries, downloaded from NuGet so we don't copy game files. Used only while compiling. -->
     <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.SandBox" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
     <!-- MCM's settings library. The MCM mod you installed provides it in game. -->
     <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
