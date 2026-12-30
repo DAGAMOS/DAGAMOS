@@ -24,6 +24,11 @@ namespace ArmorMenu
         [SettingPropertyGroup("General")]
         public bool AllowInBattles { get; set; } = true;
 
+        [SettingPropertyInteger("People within", 3, 50, "0 m", Order = 2, RequireRestart = false,
+            HintText = "How close someone must be to show up in the menu.")]
+        [SettingPropertyGroup("General")]
+        public int NearbyDistance { get; set; } = 15;
+
         // Names match the game's own key names (InputKey).
         private static readonly List<string> KeyNames = new List<string>
         {

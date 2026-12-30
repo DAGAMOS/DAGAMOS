@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
@@ -16,7 +17,10 @@ namespace ArmorMenu
     [DefaultView]
     public class ArmorMenuView : MissionView
     {
-        private readonly Wardrobe _wardrobe = new Wardrobe();
+        // One wardrobe per person, so everyone's own pieces can be put back on.
+        private readonly Dictionary<Agent, Wardrobe> _wardrobes = new Dictionary<Agent, Wardrobe>();
+        private Agent _person;        // Whose armor the menu shows.
+        private Agent _outlined;      // Who has the gold outline.
         private GauntletLayer _layer;
         private ArmorMenuVM _vm;
 
@@ -34,6 +38,7 @@ namespace ArmorMenu
                 _vm = new ArmorMenuVM(
                     slot => { _pendingSlots = new[] { slot }; _pendingTakeOff = null; },
                     takeOff => { _pendingSlots = Wardrobe.Slots; _pendingTakeOff = takeOff; },
+                    Step,
                     Close);
                 _layer = new GauntletLayer("ArmorMenu", 110);
                 _layer.LoadMovie("ArmorMenuPanel", _vm);
@@ -50,6 +55,7 @@ namespace ArmorMenu
         {
             if (_layer != null)
             {
+                _outlined = null;   // The scene is going away: don't touch its people any more.
                 Close();
                 MissionScreen?.RemoveLayer(_layer);
                 _layer = null;
@@ -74,6 +80,7 @@ namespace ArmorMenu
 
             bool allowed = CanUse(Agent.Main);
             if (_vm.IsVisible && !allowed) Close();   // For example: you were knocked out, or a conversation began.
+            else if (_vm.IsVisible && !People.IsSuitable(_person, Agent.Main)) Show(Agent.Main);   // They left or fell.
 
             string keyName = SubModule.CurrentSettings.MenuKey?.SelectedValue;
             if (!Enum.TryParse(keyName, out InputKey key) || IsTyping()) return;
@@ -96,38 +103,82 @@ namespace ArmorMenu
             if (_layer == null || !CanUse(player)) return;
             try
             {
-                _wardrobe.Sync(player.SpawnEquipment);
-                bool takeOff = _pendingTakeOff ?? !_wardrobe.IsTakenOff(slots[0]);
-                Equipment outfit = _wardrobe.Change(slots, takeOff);
-                if (outfit != null) OutfitChanger.Apply(player, outfit);
-                _vm.Update(_wardrobe);
+                if (!People.IsSuitable(_person, player)) return;
+                Wardrobe wardrobe = WardrobeOf(_person);
+                bool takeOff = _pendingTakeOff ?? !wardrobe.IsTakenOff(slots[0]);
+                Equipment outfit = wardrobe.Change(slots, takeOff);
+                if (outfit != null) OutfitChanger.Apply(_person, outfit);
+                Show(_person);
             }
             catch (Exception e)
             {
                 Close();
-                Report("could not change your armor", e);
+                Report("could not change the armor", e);
             }
         }
 
         private void Open(string keyName)
         {
-            _wardrobe.Sync(Agent.Main.SpawnEquipment);
-            _vm.Update(_wardrobe);
+            // Starts with the person you are facing, or with you.
+            Show(People.LookedAt(Agent.Main, Nearby()));
             _vm.Hint = keyName + " or Esc to close";
             _vm.IsVisible = true;
             // Take the mouse only. The keyboard stays with the game, so you can still walk.
             _layer.InputRestrictions.SetInputRestrictions(true, InputUsageMask.Mouse);
         }
 
+        private List<Agent> Nearby() => People.Around(Agent.Main, SubModule.CurrentSettings.NearbyDistance);
+
+        private Wardrobe WardrobeOf(Agent person)
+        {
+            if (!_wardrobes.TryGetValue(person, out Wardrobe wardrobe))
+                _wardrobes[person] = wardrobe = new Wardrobe();
+            wardrobe.Sync(person.SpawnEquipment);
+            return wardrobe;
+        }
+
+        // The < and > buttons.
+        private void Step(int direction)
+        {
+            if (!CanUse(Agent.Main)) return;
+            List<Agent> people = Nearby();
+            int index = people.IndexOf(_person);
+            // If the shown person has walked out of range, start again from you.
+            Show(index < 0 ? people[0] : people[(index + direction + people.Count) % people.Count]);
+        }
+
+        private void Show(Agent person)
+        {
+            _person = person;
+            // Drop clicks meant for the previous person.
+            _pendingSlots = null;
+            List<Agent> people = Nearby();
+            int index = people.IndexOf(person);
+            _vm.PersonName = person == Agent.Main ? "You" : person.Name;
+            _vm.PersonCount = index < 0 ? "Out of range" : (index + 1) + " of " + people.Count;
+            _vm.Update(WardrobeOf(person));
+            Outline(person == Agent.Main ? null : person);
+        }
+
+        // A gold outline shows which "Townsman" you picked.
+        private void Outline(Agent person)
+        {
+            if (_outlined != null && _outlined != person && _outlined.IsActive())
+                _outlined.AgentVisuals?.SetContourColor(null);
+            _outlined = person;
+            person?.AgentVisuals.SetContourColor(0xFFE4C59B);
+        }
+
         private void Close()
         {
+            Outline(null);
             if (_vm != null) _vm.IsVisible = false;
             _layer?.InputRestrictions.ResetInputRestrictions();
         }
 
         private bool CanUse(Agent player)
         {
-            if (Mission == null || player == null || !player.IsActive() || !player.IsHuman || player.AgentVisuals == null
+            if (Mission == null || player == null || !People.IsSuitable(player, player)
                 || MissionScreen.IsPhotoModeEnabled || Mission.IsOrderMenuOpen) return false;
             switch (Mission.Mode)
             {

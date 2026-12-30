@@ -46,11 +46,15 @@ namespace ArmorMenu
         private readonly Action<bool> _onAll;
         private readonly Action _onClose;
         private bool _isVisible;
+        private readonly Action<int> _onStep;
         private string _hint = "";
+        private string _personName = "";
+        private string _personCount = "";
 
-        public ArmorMenuVM(Action<EquipmentIndex> onToggle, Action<bool> onAll, Action onClose)
+        public ArmorMenuVM(Action<EquipmentIndex> onToggle, Action<bool> onAll, Action<int> onStep, Action onClose)
         {
             _onAll = onAll;
+            _onStep = onStep;
             _onClose = onClose;
             foreach (EquipmentIndex slot in Wardrobe.Slots)
                 Rows.Add(new ArmorRowVM(slot, NameOf(slot), onToggle));
@@ -66,6 +70,12 @@ namespace ArmorMenu
         [DataSourceProperty] public bool IsVisible { get => _isVisible; set { if (value != _isVisible) { _isVisible = value; OnPropertyChangedWithValue(value); } } }
         [DataSourceProperty] public string Hint { get => _hint; set { if (value != _hint) { _hint = value; OnPropertyChangedWithValue(value); } } }
 
+        // Whose armor is shown, and "2 of 7" under it.
+        [DataSourceProperty] public string PersonName { get => _personName; set { if (value != _personName) { _personName = value; OnPropertyChangedWithValue(value); } } }
+        [DataSourceProperty] public string PersonCount { get => _personCount; set { if (value != _personCount) { _personCount = value; OnPropertyChangedWithValue(value); } } }
+
+        public void ExecutePreviousPerson() => _onStep(-1);
+        public void ExecuteNextPerson() => _onStep(1);
         public void ExecuteTakeOffAll() => _onAll(true);
         public void ExecutePutOnAll() => _onAll(false);
         public void ExecuteClose() => _onClose();

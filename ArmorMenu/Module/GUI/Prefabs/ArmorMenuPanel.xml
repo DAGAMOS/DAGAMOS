@@ -22,7 +22,7 @@
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32">
                       <Children>
                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="32"
-                                    Brush="Popup.Title.Text" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="Your armor" />
+                                    Brush="Popup.Title.Text" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="Armor" />
                         <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26"
                                       HorizontalAlignment="Right" VerticalAlignment="Center"
                                       Brush="Popup.Cancel.Button" Command.Click="ExecuteClose" DoNotPassEventsToChildren="true">
@@ -35,6 +35,38 @@
                     </Widget>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" MarginTop="8" MarginBottom="4"
                             Sprite="BlankWhiteSquare_9" Color="#E4C59B55" />
+
+                    <!-- Who: < name > -->
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="44" MarginTop="4">
+                      <Children>
+                        <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="36"
+                                      HorizontalAlignment="Left" VerticalAlignment="Center"
+                                      Brush="Popup.Done.Button.NineGrid" Command.Click="ExecutePreviousPerson" DoNotPassEventsToChildren="true">
+                          <Children>
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                        Brush="Popup.Button.Text" Brush.FontSize="18" Text="&lt;" />
+                          </Children>
+                        </ButtonWidget>
+                        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="52" MarginRight="52"
+                                   VerticalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom">
+                          <Children>
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24"
+                                        Brush="Popup.Description.Text" Brush.FontSize="19" Brush.TextHorizontalAlignment="Center" Text="@PersonName" />
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
+                                        Brush="Popup.Description.Text" Brush.FontSize="12" Brush.FontColor="#8C8475FF"
+                                        Brush.TextHorizontalAlignment="Center" Text="@PersonCount" />
+                          </Children>
+                        </ListPanel>
+                        <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="36"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteNextPerson" DoNotPassEventsToChildren="true">
+                          <Children>
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
+                                        Brush="Popup.Button.Text" Brush.FontSize="18" Text="&gt;" />
+                          </Children>
+                        </ButtonWidget>
+                      </Children>
+                    </Widget>
 
                     <!-- One row per armor slot -->
                     <ListPanel DataSource="{Rows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren"
