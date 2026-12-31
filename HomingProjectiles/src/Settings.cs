@@ -48,56 +48,63 @@ namespace HomingProjectiles
         [SettingPropertyGroup("Campaign cheats", GroupOrder = 0)]
         public Dropdown<string> AddKey { get; set; } = new Dropdown<string>(AddKeyNames, AddKeyNames.IndexOf("K"));
 
+        // ----- Battle cheats -----
+
+        [SettingPropertyBool("Unlimited projectiles", Order = 0, RequireRestart = false,
+            HintText = "Your arrows, bolts and thrown weapons refill after every shot. Only affects you.")]
+        [SettingPropertyGroup("Battle cheats", GroupOrder = 1)]
+        public bool UnlimitedAmmo { get; set; } = true;
+
         // ----- Homing projectiles -----
 
         [SettingPropertyBool("Homing projectiles", Order = 0, RequireRestart = false,
             HintText = "Turn homing on or off. The toggle key does the same thing during a battle.")]
-        [SettingPropertyGroup("Homing projectiles", GroupOrder = 1)]
+        [SettingPropertyGroup("Homing projectiles", GroupOrder = 2)]
         public bool Enabled { get; set; } = true;
 
         [SettingPropertyDropdown("Homing toggle key", Order = 1, RequireRestart = false,
             HintText = "Press this key in a battle to turn homing on or off.")]
-        [SettingPropertyGroup("Homing projectiles", GroupOrder = 1)]
+        [SettingPropertyGroup("Homing projectiles", GroupOrder = 2)]
         public Dropdown<string> ToggleKey { get; set; } = new Dropdown<string>(KeyNames, KeyNames.IndexOf("J"));
 
         [SettingPropertyBool("My projectiles", Order = 0, RequireRestart = false,
             HintText = "Your own arrows, bolts and thrown weapons home in on enemies.")]
-        [SettingPropertyGroup("Homing projectiles/Whose projectiles", GroupOrder = 2)]
+        [SettingPropertyGroup("Homing projectiles/Whose projectiles", GroupOrder = 3)]
         public bool ForPlayer { get; set; } = true;
 
         [SettingPropertyBool("My side's projectiles", Order = 1, RequireRestart = false,
             HintText = "Your troops' and allies' projectiles home in too.")]
-        [SettingPropertyGroup("Homing projectiles/Whose projectiles", GroupOrder = 2)]
+        [SettingPropertyGroup("Homing projectiles/Whose projectiles", GroupOrder = 3)]
         public bool ForAllies { get; set; } = false;
 
         [SettingPropertyBool("Enemy projectiles", Order = 2, RequireRestart = false,
             HintText = "Enemy projectiles home in on you and your side. Good luck.")]
-        [SettingPropertyGroup("Homing projectiles/Whose projectiles", GroupOrder = 2)]
+        [SettingPropertyGroup("Homing projectiles/Whose projectiles", GroupOrder = 3)]
         public bool ForEnemies { get; set; } = false;
 
         [SettingPropertyFloatingInteger("Turning strength", 10f, 720f, "0", Order = 0, RequireRestart = false,
             HintText = "How sharply a projectile can turn, in degrees per second. 30 is a gentle nudge, 180 is strong, 720 is ridiculous.")]
-        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 3)]
+        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 4)]
         public float TurnRate { get; set; } = 180f;
 
         [SettingPropertyFloatingInteger("Targeting angle", 2f, 90f, "0", Order = 1, RequireRestart = false,
             HintText = "How far off your aim an enemy can be, in degrees, and still be picked as the target.")]
-        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 3)]
+        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 4)]
         public float ConeAngle { get; set; } = 25f;
 
         [SettingPropertyFloatingInteger("Targeting range", 10f, 400f, "0", Order = 2, RequireRestart = false,
             HintText = "How far away an enemy can be, in meters, and still be picked.")]
-        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 3)]
+        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 4)]
         public float Range { get; set; } = 150f;
 
         [SettingPropertyBool("Aim for the head", Order = 3, RequireRestart = false,
             HintText = "On: projectiles go for the head. Off: the chest.")]
-        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 3)]
+        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 4)]
         public bool AimForHead { get; set; } = false;
 
         [SettingPropertyBool("Only targets in the open", Order = 4, RequireRestart = false,
             HintText = "On: enemies behind walls or hills aren't picked, so projectiles don't fly into the wall.")]
-        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 3)]
+        [SettingPropertyGroup("Homing projectiles/Steering", GroupOrder = 4)]
         public bool NeedLineOfSight { get; set; } = true;
 
         private static readonly List<string> AddKeyNames = new List<string>

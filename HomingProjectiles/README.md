@@ -12,6 +12,9 @@ A Bannerlord cheat mod. Everything has its own switch under **Options > Mod Opti
   and doesn't work in a menu, battle or siege. It replaces the game's Ctrl+click parley on settlements;
   parley with parties on the map still works.
 
+## Unlimited projectiles
+Your arrows, bolts and thrown weapons refill after every shot, in any battle or arena. Only affects you.
+
 ## Homing projectiles
 Arrows, bolts and thrown weapons curve toward enemies in flight. By default only your own do it.
 Press **J** in a battle to turn homing on or off.
@@ -36,6 +39,7 @@ Catapult and ballista shots are left alone.
 - `src/SmithingCheat.cs`: changes the smithy's material costs to zero.
 - `src/AddCheat.cs`: Ctrl+K in the inventory and party screens.
 - `src/TeleportCheat.cs`: Ctrl+click on the campaign map.
+- `src/UnlimitedAmmoBehavior.cs`: refills your ammo after each shot.
 - `src/Keys.cs`: keyboard helpers.
 - `src/HomingBehavior.cs`: every frame, picks a target for each projectile in the air and turns it that way.
 - `src/HomingMath.cs`: the geometry: leading a moving target, turning by a limited angle, scoring targets.

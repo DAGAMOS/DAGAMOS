@@ -47,11 +47,12 @@ namespace HomingProjectiles
 
         // The game calls this every time a "mission" starts. A mission is any 3D scene:
         // a battle, a siege, an arena fight, a hideout, a walk around town.
-        // We add our arrow-steering code (HomingBehavior) to each one.
+        // We add our arrow-steering code and our ammo refill to each one.
         public override void OnMissionBehaviorInitialize(Mission mission)
         {
             base.OnMissionBehaviorInitialize(mission);
             mission.AddMissionBehavior(new HomingBehavior());
+            mission.AddMissionBehavior(new UnlimitedAmmoBehavior());
         }
 
         // If one cheat breaks (after a game update, say), the others and your game keep going.

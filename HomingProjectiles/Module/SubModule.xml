@@ -3,7 +3,7 @@
 <Module>
   <Name value="Homing Projectiles and Cheats" />
   <Id value="HomingProjectiles" />
-  <Version value="v1.1.0" />
+  <Version value="v1.2.0" />
   <SingleplayerModule value="true" />
   <MultiplayerModule value="false" />
   <ModuleCategory value="Singleplayer" />
