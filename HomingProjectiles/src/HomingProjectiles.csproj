@@ -21,6 +21,8 @@
     <PackageReference Include="Bannerlord.ReferenceAssemblies.SandBox" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
     <!-- MCM's settings library. Compile-only: the MCM mod you installed provides it in game. -->
     <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
+    <!-- Harmony. Compile-only: the Bannerlord.Harmony mod provides it in game. -->
+    <PackageReference Include="Lib.Harmony" Version="2.3.3" IncludeAssets="compile" PrivateAssets="all" />
     <!-- Lets us build for .NET Framework on any computer. -->
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>

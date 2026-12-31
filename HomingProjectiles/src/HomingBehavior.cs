@@ -2,12 +2,8 @@ using System;
 using System.Collections.Generic;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
-using TaleWorlds.Engine.GauntletUI;
-using TaleWorlds.GauntletUI.BaseTypes;
-using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using TaleWorlds.ScreenSystem;
 
 namespace HomingProjectiles
 {
@@ -280,10 +276,7 @@ namespace HomingProjectiles
         // Turns homing on or off when you press the chosen key.
         private static void CheckToggleKey(Settings settings)
         {
-            if (settings.ToggleKey == null
-                || !Enum.TryParse(settings.ToggleKey.SelectedValue, out InputKey key)
-                || !Input.IsKeyPressed(key)
-                || IsTyping())
+            if (!Keys.IsPressed(settings.ToggleKey?.SelectedValue, out _))
             {
                 return;
             }
@@ -292,13 +285,6 @@ namespace HomingProjectiles
             InformationManager.DisplayMessage(new InformationMessage(
                 settings.Enabled ? "Homing projectiles: ON" : "Homing projectiles: OFF",
                 settings.Enabled ? Colors.Green : Colors.Gray));
-        }
-
-        // True when a text box on screen has the keyboard focus.
-        private static bool IsTyping()
-        {
-            var layer = ScreenManager.FocusedLayer as GauntletLayer;
-            return layer?.UIContext?.EventManager?.FocusedWidget is EditableTextWidget;
         }
     }
 }

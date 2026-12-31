@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The game reads this file to learn about our mod: its name, what it needs, and which DLL to load. -->
 <Module>
-  <Name value="Homing Projectiles" />
+  <Name value="Homing Projectiles and Cheats" />
   <Id value="HomingProjectiles" />
-  <Version value="v1.0.0" />
+  <Version value="v1.1.0" />
   <SingleplayerModule value="true" />
   <MultiplayerModule value="false" />
   <ModuleCategory value="Singleplayer" />
