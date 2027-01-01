@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tells the compiler how to turn our C# files into WildHuntCompanions.dll (.NET Framework 4.7.2, like the game). -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>WildHuntCompanions</AssemblyName>
+    <RootNamespace>WildHuntCompanions</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GameFolder Condition="'$(GameFolder)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Mount &amp; Blade II Bannerlord</GameFolder>
+    <AIInfluenceFolder Condition="'$(AIInfluenceFolder)' == ''">C:\Program Files (x86)\Steam\steamapps\workshop\content\261550\3584621421</AIInfluenceFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.SandBox" Version="1.5.7.125802" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.MCM" Version="5.13.1" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only referenced, never copied into our mod: both mods load their own DLL. libs/ is not committed. -->
+    <Reference Include="AIInfluence.Modding">
+      <HintPath Condition="Exists('..\..\libs\AIInfluence.Modding.dll')">..\..\libs\AIInfluence.Modding.dll</HintPath>
+      <HintPath Condition="!Exists('..\..\libs\AIInfluence.Modding.dll')">$(AIInfluenceFolder)\bin\Win64_Shipping_Client\AIInfluence.Modding.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="WildHunt">
+      <HintPath Condition="Exists('..\..\libs\WildHunt.dll')">..\..\libs\WildHunt.dll</HintPath>
+      <HintPath Condition="!Exists('..\..\libs\WildHunt.dll')">$(GameFolder)\Modules\WildHunt\bin\Win64_Shipping_Client\WildHunt.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- After building, put everything in ../../dist/WildHuntCompanions, laid out exactly like a game module. -->
+  <Target Name="PackModule" AfterTargets="Build">
+    <PropertyGroup>
+      <ModuleOut>$(MSBuildProjectDirectory)\..\..\dist\WildHuntCompanions</ModuleOut>
+    </PropertyGroup>
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\Module\SubModule.xml" DestinationFolder="$(ModuleOut)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModuleOut)\bin\Win64_Shipping_Client" />
+  </Target>
+</Project>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The game reads this file to learn about our mod: its name, what it needs, and which DLL to load. -->
+<Module>
+  <Name value="Wild Hunt Companions (AI Influence)" />
+  <Id value="WildHuntCompanions" />
+  <Version value="v1.0.0" />
+  <DefaultModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <ModuleType value="Community" />
+  <DependedModules>
+    <DependedModule Id="Native" />
+    <DependedModule Id="SandBoxCore" />
+    <DependedModule Id="Sandbox" />
+    <!-- The two mods we connect. -->
+    <DependedModule Id="WildHunt" />
+    <DependedModule Id="AIInfluence" />
+    <!-- MCM: our settings page in Mod Options -->
+    <DependedModule Id="Bannerlord.MBOptionScreen" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="WildHunt" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="AIInfluence" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="Bannerlord.MBOptionScreen" order="LoadBeforeThis" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="WildHuntCompanions" />
+      <DLLName value="WildHuntCompanions.dll" />
+      <SubModuleClassType value="WildHuntCompanions.SubModule" />
+      <Tags />
+    </SubModule>
+  </SubModules>
+</Module>
