@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Stops the crash when building a town with Player Settlement v7.5.1 on Bannerlord v1.5.7.
+  Contains no files from Player Settlement.
+-->
+<Module>
+  <Name value="Player Settlement - Town Crash Fix" />
+  <Id value="PlayerSettlementTownFix" />
+  <Version value="v1.0.0" />
+  <SingleplayerModule value="true" />
+  <MultiplayerModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <DependedModules>
+    <DependedModule Id="Bannerlord.Harmony" />
+    <DependedModule Id="Native" />
+    <DependedModule Id="PlayerSettlement" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="Bannerlord.Harmony" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="Native" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="PlayerSettlement" order="LoadBeforeThis" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="PlayerSettlementTownFix" />
+      <DLLName value="PlayerSettlementTownFix.dll" />
+      <SubModuleClassType value="PlayerSettlementTownFix.SubModule" />
+    </SubModule>
+  </SubModules>
+</Module>
