@@ -40,6 +40,7 @@ Catapult and ballista shots are left alone.
 - `src/AddCheat.cs`: Ctrl+K in the inventory and party screens.
 - `src/TeleportCheat.cs`: Ctrl+click on the campaign map.
 - `src/UnlimitedAmmoBehavior.cs`: refills your ammo after each shot.
+- `src/PoseCheck.cs`: when a campaign loads, corrects the game's animation list if it was filled too early (a possible cause of characters lying sideways in the menus).
 - `src/Keys.cs`: keyboard helpers.
 - `src/HomingBehavior.cs`: every frame, picks a target for each projectile in the air and turns it that way.
 - `src/HomingMath.cs`: the geometry: leading a moving target, turning by a limited angle, scoring targets.
