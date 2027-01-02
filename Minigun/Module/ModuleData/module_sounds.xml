@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="module_sound">
+  <module_sounds>
+    <module_sound name="minigun/spin_up" is_2d="false" sound_category="mission_combat" path="minigun_spin_up.wav" />
+    <module_sound name="minigun/burst" is_2d="false" sound_category="mission_combat" path="minigun_burst.wav" />
+    <module_sound name="minigun/spin_down" is_2d="false" sound_category="mission_combat" path="minigun_spin_down.wav" />
+  </module_sounds>
+</base>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks the firing rhythm and the 3D model without the game. Run with: dotnet run [model output folder] -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/FireClock.cs;../src/Shape.cs;../src/Models.cs" />
+  </ItemGroup>
+</Project>
