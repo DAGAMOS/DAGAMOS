@@ -31,7 +31,8 @@ foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.Am
     ("hammer", BreachingModels.Hammer()), ("shield", BreachingModels.Shield()),
     ("sword", BladeModels.Sword()), ("sword_sheathed", BladeModels.SwordSheathed()), ("sword_sheath", BladeModels.SwordSheathOnly()),
     ("knife", BladeModels.Knife()), ("knife_sheathed", BladeModels.KnifeSheathed()), ("knife_sheath", BladeModels.KnifeSheathOnly()),
-    ("tomahawk", BladeModels.Tomahawk()), ("pistol", PistolModels.Pistol()), ("pouch", PistolModels.Pouch()) })
+    ("tomahawk", BladeModels.Tomahawk()), ("pistol", PistolModels.Pistol()), ("pouch", PistolModels.Pouch()),
+    ("banner", BannerModels.Standard()) })
 {
     int wrong = 0, count = 0;
     foreach (var s in shapes)
@@ -55,7 +56,7 @@ foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.Am
     Check($"{name}: all {count} triangles face outward ({wrong} wrong)", wrong == 0);
     if (args.Length > 0)
         File.WriteAllLines(Path.Combine(args[0], name + ".txt"), shapes.SelectMany((s, k) => s.Corners.Select(c =>
-            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k >= Models.FirstSpinning ? Models.BarrelAxisY : 0)} {c.Z} {s.Color} {c.NX} {c.NY} {c.NZ} {(s.Rough ? 1 : 0)}"))));
+            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k >= Models.FirstSpinning ? Models.BarrelAxisY : 0)} {c.Z} {(s.Cloth ? c.Tint : s.Color)} {c.NX} {c.NY} {c.NZ} {(s.Cloth ? 2 : s.Rough ? 1 : 0)}"))));
 }
 // The game crashes on a weapon without holsters, even a bullet that is never worn. That broke autofire in v1.0.0.
 var items = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory, "weapon_items.xml")).Root!.Elements("Item").ToList();

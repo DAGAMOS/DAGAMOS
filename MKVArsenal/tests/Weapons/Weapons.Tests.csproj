@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/Weapons/FireClock.cs;../../src/Weapons/Shape.cs;../../src/Weapons/Models.cs;../../src/Weapons/BreachingModels.cs;../../src/Weapons/BladeModels.cs;../../src/Weapons/PistolModels.cs;../../src/Weapons/GearBalance.cs" />
+    <Compile Include="../../src/Weapons/FireClock.cs;../../src/Weapons/Shape.cs;../../src/Weapons/Models.cs;../../src/Weapons/BreachingModels.cs;../../src/Weapons/BladeModels.cs;../../src/Weapons/PistolModels.cs;../../src/Weapons/BannerModels.cs;../../src/Weapons/GearBalance.cs" />
     <None Include="../../Module/ModuleData/weapon_items.xml" Link="weapon_items.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Module/ModuleData/banner_icons.xml" Link="banner_icons.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Module/GUI/MKVArsenalSpriteData.xml" Link="MKVArsenalSpriteData.xml" CopyToOutputDirectory="PreserveNewest" />

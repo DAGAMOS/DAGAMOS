@@ -38,13 +38,18 @@ namespace MKVArsenal
                 Message = "The juggernaut armor is in your inventory. Put on all five pieces.",
                 Items = Armor.Suit.Ids,
             },
+            Banner = new Kit
+            {
+                Message = "The MK-IV standard is in your inventory. Put it in the banner slot of whoever leads a formation.",
+                Items = new[] { Weapons.Ids.Banner },
+            },
             QuadBike = new Kit
             {
                 Message = "A quad bike and its armor kit are in your inventory. Put them in your horse and horse armor slots.",
                 Items = new[] { Quad.Ids.Quad, Quad.Ids.Armor },
             };
 
-        private bool _given;
+        private bool _given, _givenBanner; // apart, because the banner came later (v1.1.0)
 
         // The game files a behavior's saved data under this name, so it must be one that no other mod uses.
         public GiveBehavior() : base("MKVArsenal.GiveBehavior")
@@ -54,19 +59,27 @@ namespace MKVArsenal
         public override void RegisterEvents() => CampaignEvents.TickEvent.AddNonSerializedListener(this, OnMapTick);
 
         // Remembers in your save file that you already got it.
-        public override void SyncData(IDataStore dataStore) => dataStore.SyncData("dagamos_mkvarsenal_given", ref _given);
+        public override void SyncData(IDataStore dataStore)
+        {
+            dataStore.SyncData("dagamos_mkvarsenal_given", ref _given);
+            dataStore.SyncData("dagamos_mkvarsenal_banner_given", ref _givenBanner);
+        }
 
         // Runs while you are on the campaign map, so your party surely exists by now.
         private void OnMapTick(float dt)
         {
-            if (_given)
+            if (!_given)
             {
-                return;
+                _given = true;
+                foreach (Kit kit in new[] { Gun, Breaching, Sidearms, Juggernaut, QuadBike })
+                {
+                    Give(kit, true);
+                }
             }
-            _given = true;
-            foreach (Kit kit in new[] { Gun, Breaching, Sidearms, Juggernaut, QuadBike })
+            if (!_givenBanner)
             {
-                Give(kit, true);
+                _givenBanner = true;
+                Give(Banner, true);
             }
         }
 
@@ -74,6 +87,7 @@ namespace MKVArsenal
         public static void GunFromMenu() => FromMenu(Gun);
         public static void BreachingFromMenu() => FromMenu(Breaching);
         public static void SidearmsFromMenu() => FromMenu(Sidearms);
+        public static void BannerFromMenu() => FromMenu(Banner);
         public static void JuggernautFromMenu() => FromMenu(Juggernaut);
         public static void QuadBikeFromMenu() => FromMenu(QuadBike);
 

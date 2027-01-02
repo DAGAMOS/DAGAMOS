@@ -128,7 +128,7 @@ namespace MKVArsenal.Weapons
 
             if (trigger)
             {
-                int due = _clock.Tick(dt, settings.SpinUp, settings.FireRate);
+                int due = _clock.Tick(dt, settings.SpinUp, settings.FireRate * BannerBonus.FireRate(player));
                 if (due > 0)
                 {
                     FireAtCrosshair(player, box, due, settings);
@@ -200,7 +200,7 @@ namespace MKVArsenal.Weapons
                     _bursts.RemoveAt(i);
                     continue;
                 }
-                int due = Math.Min(burst.Clock.Tick(dt, 0f, settings.FireRate), burst.Left);
+                int due = Math.Min(burst.Clock.Tick(dt, 0f, settings.FireRate * BannerBonus.FireRate(shooter)), burst.Left);
                 if (due <= 0)
                 {
                     continue;

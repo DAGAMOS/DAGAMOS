@@ -19,6 +19,9 @@ namespace MKVArsenal.Weapons
         private static readonly string[] SteelNames = { "weapon_steel", "weapon_iron", "siege_metal" };
         private static readonly string[] RoughNames = { "crude_iron", "weapon_iron", "siege_metal" };
 
+        // Plain white, seen from both sides, so our own colors decide how the cloth looks.
+        private static readonly string[] ClothNames = { "plain_white_2sided", "plain_white1" };
+
         // The game's material for colored light: it shines by itself and brightens whatever is behind it.
         private static readonly string[] GlowNames = { "vertex_color_add_mat", "vertex_color_mat" };
 
@@ -54,6 +57,7 @@ namespace MKVArsenal.Weapons
                 case Ids.Sword: return !TryBuild(BladeModels.Sword, ref __result);
                 case Ids.Knife: return !TryBuild(BladeModels.Knife, ref __result);
                 case Ids.Pistol: return !TryBuild(PistolModels.Pistol, ref __result);
+                case Ids.Banner: return !TryBuild(BannerModels.Standard, ref __result);
                 case Ids.Magazines:
                 case Ids.Ammo:
                 case Ids.Bullet: return !TryBuild(Models.Round, ref __result);
@@ -109,6 +113,7 @@ namespace MKVArsenal.Weapons
                          Models.Gun, Models.AmmoBox, Models.Round, Models.Tracer, BreachingModels.Hammer, BreachingModels.Shield,
                          BladeModels.Tomahawk, BladeModels.Sword, BladeModels.SwordSheathed, BladeModels.SwordSheathOnly,
                          BladeModels.Knife, BladeModels.KnifeSheathed, BladeModels.KnifeSheathOnly, PistolModels.Pistol, PistolModels.Pouch,
+                         BannerModels.Standard,
                      })
             {
                 Original(model);
@@ -162,7 +167,7 @@ namespace MKVArsenal.Weapons
             MetaMesh whole = MetaMesh.CreateMetaMesh();
             for (int i = 0; i < shapes.Length; i++)
             {
-                Mesh mesh = Mesh.CreateMeshWithMaterial(FindMaterial(shapes[i].Glows ? GlowNames : shapes[i].Rough ? RoughNames : SteelNames));
+                Mesh mesh = Mesh.CreateMeshWithMaterial(FindMaterial(shapes[i].Cloth ? ClothNames : shapes[i].Glows ? GlowNames : shapes[i].Rough ? RoughNames : SteelNames));
                 UIntPtr handle = mesh.LockEditDataWrite();
                 try
                 {

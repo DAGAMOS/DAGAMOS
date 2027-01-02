@@ -17,7 +17,7 @@ namespace MKVArsenal
 
         private bool _patched;
 
-        // Harmony lets a mod run its own code before one of the game's methods. We use it mostly to show our 3D models.
+        // Harmony lets a mod run its own code before one of the game's methods. We use it to show our 3D models and for the banner's bonus.
         // Each part gets its own Try, so if one breaks after a game update, the others keep working.
         protected override void OnBeforeInitialModuleScreenSetAsRoot()
         {
@@ -28,6 +28,7 @@ namespace MKVArsenal
             }
             _patched = true;
             Try("Weapon models", () => Weapons.MeshPatches.Apply(new Harmony("dagamos.mkvarsenal.weapons")));
+            Try("MK-IV standard", () => Weapons.BannerBonus.Apply(new Harmony("dagamos.mkvarsenal.banner")));
             Try("Quad bike model", () => Quad.Patches.Apply(new Harmony("dagamos.mkvarsenal.quadbike")));
         }
 
@@ -53,6 +54,7 @@ namespace MKVArsenal
         {
             base.OnGameInitializationFinished(game);
             Try("Weapon stats", Weapons.GearStats.Apply);
+            Try("MK-IV standard", Weapons.BannerBonus.Describe);
         }
 
         // A mission is any 3D scene: battle, siege, arena, town.
@@ -60,6 +62,7 @@ namespace MKVArsenal
         {
             base.OnMissionBehaviorInitialize(mission);
             Try("Weapon stats", Weapons.GearStats.Apply);
+            Try("MK-IV standard", Weapons.BannerBonus.Describe);
             mission.AddMissionBehavior(new Weapons.MinigunBehavior());
             mission.AddMissionBehavior(new Quad.QuadBehavior());
         }

@@ -13,5 +13,6 @@ namespace MKVArsenal.Weapons
         public const string Knife = "dagamos_combat_knife";
         public const string Pistol = "dagamos_pistol";
         public const string Magazines = "dagamos_pistol_ammo";
+        public const string Banner = "dagamos_mkiv_banner";
     }
 }
