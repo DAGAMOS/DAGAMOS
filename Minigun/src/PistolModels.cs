@@ -7,7 +7,7 @@ namespace Minigun
         public const float BarrelY = 0.1150f, MuzzleZ = 0.200f;
 
         private const uint Steel = 0xFF55585D, Dark = 0xFF3A3B3E, Black = 0xFF141416, Olive = 0xFFA4AC78, Groove = 0xFF666C4A, Bright = 0xFF9A9EA4,
-            Lamp = 0xFFD8ECFF, Tritium = 0xFF7CFF8A;
+            Tritium = 0xFF7CFF8A;
 
         public static Shape[] Pistol() => new[] { Slide(), Frame(), Texture(), Controls(), Blacks(), Lights() };
 
@@ -100,17 +100,10 @@ namespace Minigun
             return s;
         }
 
-        // The weapon light under the barrel, the loading window, and the loop at the back.
+        // The loading window in the slide.
         private static Shape Blacks()
         {
             var s = new Shape { Color = Black };
-            s.At(0, 0.0655f, 0, 0, 0, 1, 0, 1, 0);
-            s.Loft(0.094f, 0.0100f, 0.0120f, 0.003f, 0.098f, 0.0135f, 0.0150f, 0.004f, 0.132f, 0.0135f, 0.0150f, 0.004f, 0.137f, 0.0120f, 0.0130f, 0.005f);
-            s.Lathe(18, 0.134f, 0.0125f, 0.140f, 0.0145f, 0.160f, 0.0145f, 0.162f, 0.0135f, 0.162f, 0.0115f, 0.156f, 0.0105f, 0.156f, 0f);
-            s.Box(-0.0090f, 0.0130f, 0.098f, 0.0090f, 0.0190f, 0.150f);
-            s.Home();
-            s.At(0.0125f, 0.0655f, 0.115f, 1, 0, 0, 0, 1, 0).Lathe(12, 0f, 0.0075f, 0.0030f, 0.0070f, 0.0030f, 0f);
-            s.Home();
             // The loading window on the right side and top of the slide.
             s.Box(-0.0143f, 0.1125f, 0.046f, -0.0080f, 0.1262f, 0.082f);
             return s;
@@ -119,8 +112,6 @@ namespace Minigun
         private static Shape Lights()
         {
             var s = new Shape { Glows = true };
-            s.At(0, 0.0655f, 0.1562f, 0, 0, 1, 0, 1, 0).Lathe(14, 0f, 0.0100f, 0.0010f, 0.0085f, 0.0010f, 0f);
-            int lamp = s.Corners.Count;
             // Three green dots you line up: one on the front sight, two on the rear sight.
             s.At(0, 0.1340f, 0.1470f, 0, 0, -1, 0, 1, 0).Lathe(8, 0f, 0.0012f, 0.0009f, 0.0012f, 0.0009f, 0f);
             foreach (int side in new[] { 1, -1 })
@@ -130,7 +121,7 @@ namespace Minigun
             for (int i = 0; i < s.Corners.Count; i++)
             {
                 Shape.Corner c = s.Corners[i];
-                c.Tint = i < lamp ? Lamp : Tritium;
+                c.Tint = Tritium;
                 s.Corners[i] = c;
             }
             return s.Home();
