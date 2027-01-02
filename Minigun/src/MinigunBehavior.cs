@@ -40,7 +40,7 @@ namespace Minigun
         private bool _firing;        // the trigger is held
         private float _spin, _angle; // barrel speed and position
         private float _nextSound, _nextSparks;
-        private int _soundUp, _soundBurst, _soundShot, _soundDown;
+        private int _soundUp, _soundBurst, _soundShot, _soundDown, _soundPistol;
         private readonly Stopwatch _work = new Stopwatch(); // time spent in this mod, for the log
         private int _fired;
         private float _nextLog, _slowestFrame;
@@ -54,6 +54,7 @@ namespace Minigun
             _soundBurst = SoundEvent.GetEventIdFromString("minigun/burst");
             _soundShot = SoundEvent.GetEventIdFromString("minigun/shot");
             _soundDown = SoundEvent.GetEventIdFromString("minigun/spin_down");
+            _soundPistol = SoundEvent.GetEventIdFromString("minigun/pistol");
             try
             {
                 MeshPatches.Preload();
@@ -164,7 +165,17 @@ namespace Minigun
         public override void OnAgentShootMissile(Agent shooterAgent, EquipmentIndex weaponIndex, Vec3 position,
             Vec3 velocity, Mat3 orientation, bool hasRigidBody, int forcedMissileIndex)
         {
-            if (shooterAgent == null || shooterAgent.Equipment[weaponIndex].Item?.StringId != Ids.Gun)
+            string weapon = shooterAgent?.Equipment[weaponIndex].Item?.StringId;
+            if (weapon == Ids.Pistol)
+            {
+                Play(_soundPistol, shooterAgent);
+                if (Settings.Instance?.Sparks == true)
+                {
+                    Mission.AddParticleSystemBurstByName("psys_game_metal_metal_coll",
+                        new MatrixFrame(Mat3.CreateMat3WithForward(velocity.NormalizedCopy()), position), false);
+                }
+            }
+            if (weapon != Ids.Gun)
             {
                 return;
             }

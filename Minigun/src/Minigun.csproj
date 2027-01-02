@@ -36,9 +36,13 @@
     <ItemGroup>
       <ModData Include="$(MSBuildProjectDirectory)\..\Module\ModuleData\**" />
       <ModSounds Include="$(MSBuildProjectDirectory)\..\Module\ModuleSounds\**" />
+      <ModGui Include="$(MSBuildProjectDirectory)\..\Module\GUI\**" />
+      <ModAssets Include="$(MSBuildProjectDirectory)\..\Module\AssetPackages\**" />
     </ItemGroup>
     <Copy SourceFiles="@(ModData)" DestinationFolder="$(ModuleOut)\ModuleData" />
     <Copy SourceFiles="@(ModSounds)" DestinationFolder="$(ModuleOut)\ModuleSounds" />
+    <Copy SourceFiles="@(ModGui)" DestinationFolder="$(ModuleOut)\GUI" />
+    <Copy SourceFiles="@(ModAssets)" DestinationFolder="$(ModuleOut)\AssetPackages" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModuleOut)\bin\Win64_Shipping_Client" />
   </Target>
 </Project>

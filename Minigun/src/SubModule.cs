@@ -47,14 +47,14 @@ namespace Minigun
         public override void OnGameInitializationFinished(Game game)
         {
             base.OnGameInitializationFinished(game);
-            Try("Hammer stats", HammerStats.Apply);
+            Try("Weapon stats", GearStats.Apply);
         }
 
         // A mission is any 3D scene: battle, siege, arena, town.
         public override void OnMissionBehaviorInitialize(Mission mission)
         {
             base.OnMissionBehaviorInitialize(mission);
-            Try("Hammer stats", HammerStats.Apply);
+            Try("Weapon stats", GearStats.Apply);
             mission.AddMissionBehavior(new MinigunBehavior());
         }
 

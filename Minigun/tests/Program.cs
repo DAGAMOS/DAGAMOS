@@ -28,7 +28,10 @@ Check("nothing fires during spin-up", Fire(60, 0.45f, 0.5f, 25f) == 0);
 Check("a lag spike doesn't dump bullets", new FireClock().Tick(3f, 0f, 60f) <= 6);
 
 foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.AmmoBox()), ("round", Models.Round()), ("tracer", Models.Tracer()),
-    ("hammer", BreachingModels.Hammer()), ("shield", BreachingModels.Shield()) })
+    ("hammer", BreachingModels.Hammer()), ("shield", BreachingModels.Shield()),
+    ("sword", BladeModels.Sword()), ("sword_sheathed", BladeModels.SwordSheathed()), ("sword_sheath", BladeModels.SwordSheathOnly()),
+    ("knife", BladeModels.Knife()), ("knife_sheathed", BladeModels.KnifeSheathed()), ("knife_sheath", BladeModels.KnifeSheathOnly()),
+    ("tomahawk", BladeModels.Tomahawk()), ("pistol", PistolModels.Pistol()), ("pouch", PistolModels.Pouch()) })
 {
     int wrong = 0, count = 0;
     foreach (var s in shapes)
@@ -65,17 +68,29 @@ foreach (var item in items.Where(i => i.Attribute("Type")!.Value == "Bolts"))
     Check($"{item.Attribute("id")!.Value} is stopped by shields", flags.Attribute("CanPenetrateShield") == null && flags.Attribute("BonusAgainstShield")?.Value == "true");
 }
 
-// The numbers on the hammer's tooltip (from the XML) should be what its hits really do.
-var hammer = items.Single(i => i.Attribute("id")!.Value == "dagamos_breaching_hammer");
-foreach (var w in hammer.Descendants("Weapon"))
-{
-    float N(string name) => float.Parse(w.Attribute(name)!.Value, CultureInfo.InvariantCulture);
-    bool two = w.Attribute("weapon_class")!.Value == "TwoHandedMace";
-    float weight = float.Parse(hammer.Attribute("weight")!.Value, CultureInfo.InvariantCulture);
-    float best = Enumerable.Range(0, 5).Max(i => Hit(N("speed_rating") / 4.5454545f, 0.75f + 0.045f * i, weight, N("weapon_length") / 100, HammerBalance.Inertia, HammerBalance.Center));
-    float damage = best * (two ? HammerBalance.TwoHanded : HammerBalance.OneHanded);
-    Check($"hammer {w.Attribute("item_usage")!.Value}: says {N("swing_damage")}, a good hit does about {damage:0}", Math.Abs(damage - N("swing_damage")) < 6);
-}
+// The damage on each tooltip (from the XML) should be what a good hit really does.
+foreach (var item in items)
+    foreach (var w in item.Descendants("Weapon"))
+    {
+        string id = item.Attribute("id")!.Value, kind = w.Attribute("weapon_class")!.Value;
+        if (kind == "ThrowingAxe" || GearBalance.For(id, kind) is not { } balance) continue;
+        float N(string name) => float.Parse(w.Attribute(name)?.Value ?? "0", CultureInfo.InvariantCulture);
+        float weight = float.Parse(item.Attribute("weight")!.Value, CultureInfo.InvariantCulture), length = N("weapon_length") / 100;
+        float spread = Math.Min(0.4f / length, 1);
+        float swing = balance.Swing * Enumerable.Range(0, 5).Select(i => 0.75f + spread * i / 4).Where(p => p < 1)
+            .Max(p => Hit(N("speed_rating") / 4.5454545f, p, weight, length, balance.Inertia, balance.Center));
+        Check($"{id} {w.Attribute("item_usage")!.Value}: swing says {N("swing_damage")}, a good hit does about {swing:0}", Math.Abs(swing - N("swing_damage")) < 6);
+        if (N("thrust_damage") == 0) continue;
+        float speed = N("thrust_speed") / 11.764706f, thrust = balance.Thrust * 0.0625f * (weight + 2.5f) * speed * speed;
+        Check($"{id} {w.Attribute("item_usage")!.Value}: thrust says {N("thrust_damage")}, a good hit does about {thrust:0}", Math.Abs(thrust - N("thrust_damage")) < 6);
+    }
+foreach (string id in new[] { "dagamos_combat_knife", "dagamos_pistol", "dagamos_pistol_ammo" })
+    Check($"{id} is a civilian weapon", items.Single(i => i.Attribute("id")!.Value == id).Element("Flags")!.Attribute("Civilian")?.Value == "true");
+
+// The logo's id must match in the banner editor's list and in its small picture.
+string Data(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
+string icon = System.Xml.Linq.XDocument.Parse(Data("banner_icons.xml")).Descendants("Icon").Single().Attribute("id")!.Value;
+Check("the logo has a picture for the banner editor", System.Xml.Linq.XDocument.Parse(Data("MinigunSpriteData.xml")).Descendants("GenericSprite").Single().Element("Name")!.Value == icon);
 return failed;
 
 // The game's own formula for how hard a swing lands (CombatStatCalculator.CalculateStrikeMagnitudeForSwing).

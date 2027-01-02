@@ -18,7 +18,7 @@ def surroundings(r, blur):  # what a polished surface sees: dim ground, bright h
     lamp = np.clip(r @ (np.array([0.45, 0.75, 0.48]) / np.linalg.norm([0.45, 0.75, 0.48])), 0, 1)
     return v + (1.6 * lamp ** 40 if blur < 0.2 else 0.25 * lamp ** 6)
 
-def draw(model, eye, up, width, height, scale, center):
+def draw(model, eye, up, width, height, scale, center, studio=False):
     S = 2
     W, H, scale = width * S, height * S, scale * S
     d = np.array(eye, float); d /= np.linalg.norm(d)
@@ -42,10 +42,27 @@ def draw(model, eye, up, width, height, scale, center):
             continue
         nn = u[m][:, None] * n[0] + v[m][:, None] * n[1] + w[m][:, None] * n[2]
         nn /= np.linalg.norm(nn, axis=1, keepdims=True)
-        light = surroundings(2 * (nn @ d)[:, None] * nn - d, 0.4 if ro else 0.05)
+        seen = 2 * (nn @ d)[:, None] * nn - d
+        if studio:  # hold the lamp above the camera, however the thing is turned
+            seen = seen @ R.T @ np.array([[1, 0, 0], [0, .80, -.60], [0, .60, .80]]).T + [0, .25, 0]
+            seen[:, 1] = np.clip(seen @ [0, .5, .9], -1, 1)
+        light = surroundings(seen, 0.4 if ro else 0.05)
         depth[box][m] = z[m]; img[box][m] = np.clip(c * light[:, None] * (0.8 if ro else 1.35), 0, 1)
     return (img.reshape(height, S, width, S, 3).mean((1, 3)) * 255).astype(np.uint8)
 
+if len(sys.argv) > 3 and sys.argv[3] == "weapons":  # the sword, knife, tomahawk and pistol
+    def pic(*a): return draw(*a, studio=True)
+    def row(*pictures): return np.hstack(pictures)
+    up, side = [1, 0, 0], [0, -1, 0]
+    sword, sheath, knife, ksheath, hawk, pistol, pouch = (load(n) for n in ("sword", "sword_sheathed", "knife", "knife_sheathed", "tomahawk", "pistol", "pouch"))
+    m = np.array([0, 0, .31])
+    a = row(pic(sword, side, up, 800, 200, 850, m), pic(sheath, side, up, 800, 200, 850, m))
+    m = np.array([0, 0, .11])
+    b = row(pic(knife, side, up, 560, 220, 1250, m), pic(ksheath, side, up, 560, 220, 1250, m), pic(hawk, [-.3, -1, .2], up, 480, 220, 1050, np.array([0, 0, .08])))
+    m = np.array([0, .03, .06])
+    c = row(pic(pistol, [1, 0, 0], [0, 1, 0], 520, 440, 1750, m), pic(pistol, [-1, .35, .8], [0, 1, 0], 520, 440, 1750, m), pic(hawk, side, [0, 0, 1], 260, 440, 950, np.array([0, 0, .08])), pic(pouch, [.5, 1, .5], [0, 0, 1], 300, 440, 1700, np.array([0, 0, 0])))
+    Image.fromarray(np.vstack([a, b, c])).save(sys.argv[2])
+    sys.exit()
 if len(sys.argv) > 3:  # the breaching gear instead
     hammer, shield = load("hammer"), load("shield")
     h, c = np.array([.03, 0, .2]), np.array([.088, .183, .12])

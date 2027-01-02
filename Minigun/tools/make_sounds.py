@@ -49,6 +49,15 @@ for take in (1, 2, 3):
         burst[at:at + s.size] += s
     save(f"minigun_burst_{take}.wav", np.tanh((burst + casings(0.42, 4) * 0.12) * 0.5))
 save("minigun_shot.wav", np.tanh(shot(0.35) * 0.8))
+# One pistol shot: a sharper crack and less thump than the minigun, then a short echo.
+bang = shot(0.45)
+t = np.arange(bang.size) / RATE
+bang += smooth(rng.normal(size=t.size), 5) * np.exp(-t * 55) * 1.1
+echo = np.zeros(bang.size)
+for delay, loud in ((0.055, 0.22), (0.10, 0.12)):
+    at = int(RATE * delay)
+    echo[at:] += smooth(bang, 9)[:-at] * loud
+save("minigun_pistol.wav", np.tanh(bang + echo))
 save("minigun_spin_up.wav", whir(60, 340, 0.6, lambda k: 0.3 + 0.7 * k), 0.6)
 down = whir(340, 50, 1.0, lambda k: (1 - k) ** 1.2)
 save("minigun_spin_down.wav", down / np.abs(down).max() + casings(1.0, 12) * 0.35, 0.6)

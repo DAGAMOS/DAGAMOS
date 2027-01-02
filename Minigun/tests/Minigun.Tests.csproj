@@ -6,7 +6,9 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/FireClock.cs;../src/Shape.cs;../src/Models.cs;../src/BreachingModels.cs;../src/HammerBalance.cs" />
+    <Compile Include="../src/FireClock.cs;../src/Shape.cs;../src/Models.cs;../src/BreachingModels.cs;../src/BladeModels.cs;../src/PistolModels.cs;../src/GearBalance.cs" />
     <None Include="../Module/ModuleData/minigun_items.xml" Link="minigun_items.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Module/ModuleData/banner_icons.xml" Link="banner_icons.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Module/GUI/MinigunSpriteData.xml" Link="MinigunSpriteData.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

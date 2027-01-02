@@ -29,7 +29,7 @@ namespace Minigun
             Patch(harmony, AccessTools.Method(views, "GetMultiMeshCopy"), nameof(HeldPrefix));
             Patch(harmony, AccessTools.Method(views, "GetMultiMeshCopyWithGenderData"), nameof(HeldPrefix));
             Patch(harmony, AccessTools.Method(items, "GetHolsterMeshCopy"), nameof(WornPrefix));
-            Patch(harmony, AccessTools.Method(items, "GetHolsterWithWeaponMeshCopy"), nameof(WornPrefix));
+            Patch(harmony, AccessTools.Method(items, "GetHolsterWithWeaponMeshCopy"), nameof(SheathedPrefix));
             Patch(harmony, AccessTools.Method(items, "GetFlyingMeshCopy"), nameof(FlyingPrefix));
         }
 
@@ -50,17 +50,52 @@ namespace Minigun
                 case Ids.Gun: return !TryBuild(Models.Gun, ref __result);
                 case Ids.Hammer: return !TryBuild(BreachingModels.Hammer, ref __result);
                 case Ids.Shield: return !TryBuild(BreachingModels.Shield, ref __result);
+                case Ids.Tomahawk: return !TryBuild(BladeModels.Tomahawk, ref __result);
+                case Ids.Sword: return !TryBuild(BladeModels.Sword, ref __result);
+                case Ids.Knife: return !TryBuild(BladeModels.Knife, ref __result);
+                case Ids.Pistol: return !TryBuild(PistolModels.Pistol, ref __result);
+                case Ids.Magazines:
                 case Ids.Ammo:
                 case Ids.Bullet: return !TryBuild(Models.Round, ref __result);
                 default: return true;
             }
         }
 
-        public static bool WornPrefix(ItemObject __0, ref MetaMesh __result) =>
-            __0?.StringId != Ids.Ammo || !TryBuild(Models.AmmoBox, ref __result);
+        // What you wear while the weapon is in your hand: ammo, or an empty sheath.
+        public static bool WornPrefix(ItemObject __0, ref MetaMesh __result)
+        {
+            switch (__0?.StringId)
+            {
+                case Ids.Ammo: return !TryBuild(Models.AmmoBox, ref __result);
+                case Ids.Magazines: return !TryBuild(PistolModels.Pouch, ref __result);
+                case Ids.Sword: return !TryBuild(BladeModels.SwordSheathOnly, ref __result);
+                case Ids.Knife: return !TryBuild(BladeModels.KnifeSheathOnly, ref __result);
+                default: return true;
+            }
+        }
 
-        public static bool FlyingPrefix(ItemObject __0, ref MetaMesh __result) =>
-            (__0?.StringId != Ids.Ammo && __0?.StringId != Ids.Bullet) || !TryBuild(Models.Tracer, ref __result);
+        // What you wear while the weapon is put away.
+        public static bool SheathedPrefix(ItemObject __0, ref MetaMesh __result)
+        {
+            switch (__0?.StringId)
+            {
+                case Ids.Sword: return !TryBuild(BladeModels.SwordSheathed, ref __result);
+                case Ids.Knife: return !TryBuild(BladeModels.KnifeSheathed, ref __result);
+                default: return WornPrefix(__0, ref __result);
+            }
+        }
+
+        public static bool FlyingPrefix(ItemObject __0, ref MetaMesh __result)
+        {
+            switch (__0?.StringId)
+            {
+                case Ids.Ammo:
+                case Ids.Bullet:
+                case Ids.Magazines: return !TryBuild(Models.Tracer, ref __result);
+                case Ids.Tomahawk: return !TryBuild(BladeModels.Tomahawk, ref __result);
+                default: return true;
+            }
+        }
 
         // Building a model is slow, so each one is built once and kept here. The game gets cheap copies of it.
         // (Up to v1.3.0 every bullet fired built its own new models, which made the game lag.)
@@ -69,8 +104,12 @@ namespace Minigun
         // Called while a battle loads, so the slow part doesn't happen when you draw the gun.
         public static void Preload()
         {
-            foreach (Func<Shape[]> model in new Func<Shape[]>[] 
-                     { Models.Gun, Models.AmmoBox, Models.Round, Models.Tracer, BreachingModels.Hammer, BreachingModels.Shield })
+            foreach (Func<Shape[]> model in new Func<Shape[]>[]
+                     {
+                         Models.Gun, Models.AmmoBox, Models.Round, Models.Tracer, BreachingModels.Hammer, BreachingModels.Shield,
+                         BladeModels.Tomahawk, BladeModels.Sword, BladeModels.SwordSheathed, BladeModels.SwordSheathOnly,
+                         BladeModels.Knife, BladeModels.KnifeSheathed, BladeModels.KnifeSheathOnly, PistolModels.Pistol, PistolModels.Pouch,
+                     })
             {
                 Original(model);
             }

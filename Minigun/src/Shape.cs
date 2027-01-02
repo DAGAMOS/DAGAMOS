@@ -228,6 +228,73 @@ namespace Minigun
             return this;
         }
 
+        // A flat part cut from sheet metal, like a blade: a grid of points, each with Y, Z and half its thickness (along X).
+        // Every row has the same number of points. Thickness 0 makes a sharp edge.
+        public Shape Slab(int columns, params float[] points)
+        {
+            int rows = points.Length / 3 / columns;
+            float[] P(int r, int c, int side)
+            {
+                int i = (r * columns + c) * 3;
+                return new[] { side * points[i + 2], points[i], points[i + 1] };
+            }
+            float Turn(float[] a, float[] b, float[] c) => (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+            var faces = new List<float[][]>();
+            float sum = 0;
+            for (int r = 0; r + 1 < rows; r++)
+            {
+                for (int c = 0; c + 1 < columns; c++)
+                {
+                    foreach (int side in new[] { 1, -1 })
+                    {
+                        float[] a = P(r, c, side), b = P(r, c + 1, side), d = P(r + 1, c + 1, side), e = P(r + 1, c, side);
+                        faces.Add(new[] { a, b, d });
+                        faces.Add(new[] { a, d, e });
+                        sum += Turn(a, b, d) + Turn(a, d, e);
+                    }
+                }
+            }
+            bool flip = sum < 0; // the points may go around either way
+            foreach (float[][] f in faces)
+            {
+                float turn = Turn(f[0], f[1], f[2]);
+                if (flip ? turn > 1e-8f : turn < -1e-8f)
+                {
+                    throw new ArgumentException("A slab folds over itself near Y " + f[0][1] + ", Z " + f[0][2]);
+                }
+            }
+            for (int i = 0; i < faces.Count; i++)
+            {
+                bool front = i / 2 % 2 == 0;
+                float[][] f = faces[i];
+                if (front != flip)
+                {
+                    Flat(f[0], f[1], f[2]);
+                }
+                else
+                {
+                    Flat(f[0], f[2], f[1]);
+                }
+            }
+            // The rim: walk once around the outside.
+            var rim = new List<int[]>();
+            for (int c = 0; c < columns; c++) rim.Add(new[] { 0, c });
+            for (int r = 1; r < rows; r++) rim.Add(new[] { r, columns - 1 });
+            for (int c = columns - 2; c >= 0; c--) rim.Add(new[] { rows - 1, c });
+            for (int r = rows - 2; r > 0; r--) rim.Add(new[] { r, 0 });
+            if (flip)
+            {
+                rim.Reverse();
+            }
+            for (int i = 0; i < rim.Count; i++)
+            {
+                int[] a = rim[i], b = rim[(i + 1) % rim.Count];
+                Flat(P(a[0], a[1], 1), P(a[0], a[1], -1), P(b[0], b[1], -1));
+                Flat(P(a[0], a[1], 1), P(b[0], b[1], -1), P(b[0], b[1], 1));
+            }
+            return this;
+        }
+
         // One triangle with a single flat direction. Skips triangles squeezed to nothing.
         private void Flat(float[] a, float[] b, float[] c)
         {

@@ -3,7 +3,7 @@
 <Module>
   <Name value="Minigun" />
   <Id value="Minigun" />
-  <Version value="v1.4.0" />
+  <Version value="v1.5.0" />
   <SingleplayerModule value="true" />
   <MultiplayerModule value="false" />
   <ModuleCategory value="Singleplayer" />
@@ -36,6 +36,10 @@
   </SubModules>
   <!-- Our items (ModuleData/minigun_items.xml). -->
   <Xmls>
+    <!-- The logo in the banner editor (ModuleData/banner_icons.xml). -->
+    <XmlNode>
+      <XmlName id="BannerIcons" path="banner_icons" />
+    </XmlNode>
     <XmlNode>
       <XmlName id="Items" path="minigun_items" />
       <IncludedGameTypes>

@@ -23,6 +23,11 @@ namespace Minigun
         [SettingPropertyGroup("Breaching gear", GroupOrder = 1)]
         public Action BreachingButton { get; set; } = GiveBehavior.BreachingFromMenu;
 
+        [SettingPropertyButton("Get the other MK-V weapons", Content = "Give me one of each", Order = 1, RequireRestart = false,
+            HintText = "Adds tomahawks, a breaching sword, a combat knife, a pistol and magazines to your inventory. Use it on the campaign map.")]
+        [SettingPropertyGroup("Breaching gear", GroupOrder = 1)]
+        public Action SidearmsButton { get; set; } = GiveBehavior.SidearmsFromMenu;
+
         [SettingPropertyInteger("Bullets per second", 5, 60, "0", Order = 1, RequireRestart = false,
             HintText = "How fast it fires once the barrels are spinning.")]
         [SettingPropertyGroup("Minigun", GroupOrder = 0)]

@@ -14,5 +14,7 @@
                   min_volume_multiplier="2.0" max_volume_multiplier="2.0" path="minigun_shot.wav" />
     <module_sound name="minigun/spin_down" is_2d="false" sound_category="mission_combat"
                   min_volume_multiplier="2.0" max_volume_multiplier="2.0" path="minigun_spin_down.wav" />
+    <module_sound name="minigun/pistol" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="2.0" max_volume_multiplier="2.0" path="minigun_pistol.wav" />
   </module_sounds>
 </base>

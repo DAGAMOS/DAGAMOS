@@ -15,12 +15,17 @@ namespace Minigun
         public const string Bullet = "dagamos_minigun_bullet";
         public const string Hammer = "dagamos_breaching_hammer";
         public const string Shield = "dagamos_ballistic_shield";
+        public const string Tomahawk = "dagamos_tomahawk";
+        public const string Sword = "dagamos_breaching_sword";
+        public const string Knife = "dagamos_combat_knife";
+        public const string Pistol = "dagamos_pistol";
+        public const string Magazines = "dagamos_pistol_ammo";
     }
 
     // Puts one of each item in your inventory, once per campaign.
     public class GiveBehavior : CampaignBehaviorBase
     {
-        private bool _given, _givenBreaching;
+        private bool _given, _givenBreaching, _givenSidearms;
 
         public override void RegisterEvents() => CampaignEvents.TickEvent.AddNonSerializedListener(this, OnMapTick);
 
@@ -29,6 +34,7 @@ namespace Minigun
         {
             dataStore.SyncData("dagamos_minigun_given", ref _given);
             dataStore.SyncData("dagamos_breaching_given", ref _givenBreaching);
+            dataStore.SyncData("dagamos_sidearms_given", ref _givenSidearms);
         }
 
         // Runs while you are on the campaign map, so your party surely exists by now.
@@ -44,12 +50,19 @@ namespace Minigun
                 _givenBreaching = true;
                 GiveBreaching();
             }
+            if (!_givenSidearms)
+            {
+                _givenSidearms = true;
+                GiveSidearms();
+            }
         }
 
         // The buttons on the settings page.
         public static void GunFromMenu() => FromMenu(GiveGun);
 
         public static void BreachingFromMenu() => FromMenu(GiveBreaching);
+
+        public static void SidearmsFromMenu() => FromMenu(GiveSidearms);
 
         private static void FromMenu(Action give)
         {
@@ -62,24 +75,29 @@ namespace Minigun
         }
 
         private static void GiveGun() =>
-            Give(Ids.Gun, Ids.Ammo, "A minigun and an ammo drum are in your inventory. Equip both, then hold attack to fire.");
+            Give("A minigun and an ammo drum are in your inventory. Equip both, then hold attack to fire.", Ids.Gun, Ids.Ammo);
 
         private static void GiveBreaching() =>
-            Give(Ids.Hammer, Ids.Shield, "A breaching hammer and a ballistic shield are in your inventory.");
+            Give("A breaching hammer and a ballistic shield are in your inventory.", Ids.Hammer, Ids.Shield);
 
-        private static void Give(string firstId, string secondId, string message)
+        private static void GiveSidearms() =>
+            Give("Tomahawks, a breaching sword, a combat knife, a pistol and magazines are in your inventory.",
+                Ids.Tomahawk, Ids.Sword, Ids.Knife, Ids.Pistol, Ids.Magazines);
+
+        private static void Give(string message, params string[] ids)
         {
             try
             {
-                var first = MBObjectManager.Instance.GetObject<ItemObject>(firstId);
-                var second = MBObjectManager.Instance.GetObject<ItemObject>(secondId);
-                if (first == null || second == null)
+                ItemObject[] items = Array.ConvertAll(ids, id => MBObjectManager.Instance.GetObject<ItemObject>(id));
+                if (Array.IndexOf(items, null) >= 0)
                 {
                     Say("Minigun: its items didn't load. Check that the mod is ticked in the launcher.", Colors.Red);
                     return;
                 }
-                MobileParty.MainParty.ItemRoster.AddToCounts(first, 1);
-                MobileParty.MainParty.ItemRoster.AddToCounts(second, 1);
+                foreach (ItemObject item in items)
+                {
+                    MobileParty.MainParty.ItemRoster.AddToCounts(item, 1);
+                }
                 Say(message, Colors.Green);
             }
             catch (Exception e)

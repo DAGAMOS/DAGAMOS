@@ -26,6 +26,23 @@ Also adds a **Tactical Breaching Hammer** and a **Heavy Ballistic Shield**, one 
   down and does extra damage to shields. Two-handed swings can also break through a block.
 - Shield: as big as the game's pavise, with 1500 hit points (the pavise has 750). The lamps are only for looks.
 
+## Tomahawks, sword, knife and pistol
+One of each per campaign; the settings page has a button for more.
+
+![The other weapons](preview-weapons.png)
+
+- **Tactical Tomahawk**: 6 to throw. The weapon-mode key switches to swinging one.
+- **Tactical Breaching Sword**: one-handed, worn in its own sheath.
+- **Military Combat Knife**: a civilian weapon, so you can wear it in towns. Also has a sheath.
+- **Tactical Combat Pistol** and **Pistol Magazines**: civilian too. One shot per click, 17 per magazine, 170 rounds. It uses the
+  Crossbow skill and animations, so you hold it with both hands and the reload looks like a crossbow's.
+
+## The logo
+The banner editor has a new **MK-V** icon group with the wheel emblem. It is a normal banner icon: pick its colors, size and outline.
+Before removing the mod, pick another icon and save, because banners that use it need the mod.
+
+![The logo](preview-logo.png)
+
 ## Requirements
 Mount & Blade II: Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx and Mod Configuration Menu v5.
 
@@ -34,7 +51,9 @@ Mount & Blade II: Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx and Mod Con
 - `src/MinigunBehavior.cs`: the rapid fire: aiming, bullets, sounds, sparks, spinning barrels.
 - `src/FireClock.cs`: how many bullets are due each frame.
 - `src/Shape.cs`, `src/Models.cs`: the 3D models, built from round parts, boxes and bars in code.
-- `src/BreachingModels.cs`, `src/HammerStats.cs`: the hammer and shield models, and how hard the hammer hits.
+- `src/BreachingModels.cs`, `src/BladeModels.cs`, `src/PistolModels.cs`: the other weapons' models.
+- `src/GearBalance.cs`, `src/GearStats.cs`: how hard the melee weapons hit.
+- `Module/ModuleData/banner_icons.xml`, `Module/GUI`, `Module/AssetPackages`: the logo. `tools/make_logo.py` draws and packs it.
 - `src/MeshPatches.cs`: hands those models to the game. If it fails, you see a crossbow instead.
 - `src/GiveBehavior.cs`: puts the gun in your inventory.
 - `src/Settings.cs`: the settings page.
