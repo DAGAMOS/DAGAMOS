@@ -1,5 +1,6 @@
 """Draws the gun and the drum with fake metal reflections. Needs numpy and Pillow.
-Run `dotnet run <folder>` in tests/ first, then: python3 preview.py <folder> <picture.png>"""
+Run `dotnet run <folder>` in tests/ first, then: python3 preview.py <folder> <picture.png>
+Add the word "breaching" at the end to draw the hammer and the shield."""
 import sys
 import numpy as np
 from PIL import Image
@@ -42,9 +43,19 @@ def draw(model, eye, up, width, height, scale, center):
         nn = u[m][:, None] * n[0] + v[m][:, None] * n[1] + w[m][:, None] * n[2]
         nn /= np.linalg.norm(nn, axis=1, keepdims=True)
         light = surroundings(2 * (nn @ d)[:, None] * nn - d, 0.4 if ro else 0.05)
-        depth[box][m] = z[m]; img[box][m] = np.clip(c * light[:, None] * (1.0 if ro else 1.35), 0, 1)
+        depth[box][m] = z[m]; img[box][m] = np.clip(c * light[:, None] * (0.8 if ro else 1.35), 0, 1)
     return (img.reshape(height, S, width, S, 3).mean((1, 3)) * 255).astype(np.uint8)
 
+if len(sys.argv) > 3:  # the breaching gear instead
+    hammer, shield = load("hammer"), load("shield")
+    h, c = np.array([.03, 0, .2]), np.array([.088, .183, .12])
+    a = draw(hammer, [-.75, -.75, .35], [-.35, 0, 1], 560, 560, 480, h)
+    b = draw(hammer, [0, -1, 0], [0, 0, 1], 260, 560, 480, h)
+    front = draw(shield, [-.45, -.1, 1], [0, -1, 0], 430, 560, 400, c)
+    flat = draw(shield, [0, 0, 1], [0, -1, 0], 350, 560, 400, c)
+    back = draw(shield, [-.5, -.15, -1], [0, -1, 0], 430, 560, 400, c)
+    Image.fromarray(np.hstack([a, b, front, flat, back])).save(sys.argv[2])
+    sys.exit()
 gun, drum = load("gun"), load("ammo")
 top = draw(gun, [1, .35, .75], [0, 1, 0], 1200, 560, 1000, np.array([0, .03, .48]))
 side = draw(gun, [1, 0, 0], [0, 1, 0], 560, 330, 480, np.array([0, .03, .48]))

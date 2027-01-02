@@ -27,7 +27,8 @@ foreach (int fps in new[] { 20, 60, 144 })
 Check("nothing fires during spin-up", Fire(60, 0.45f, 0.5f, 25f) == 0);
 Check("a lag spike doesn't dump bullets", new FireClock().Tick(3f, 0f, 60f) <= 6);
 
-foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.AmmoBox()), ("round", Models.Round()), ("tracer", Models.Tracer()) })
+foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.AmmoBox()), ("round", Models.Round()), ("tracer", Models.Tracer()),
+    ("hammer", BreachingModels.Hammer()), ("shield", BreachingModels.Shield()) })
 {
     int wrong = 0, count = 0;
     foreach (var s in shapes)
@@ -63,4 +64,26 @@ foreach (var item in items.Where(i => i.Attribute("Type")!.Value == "Bolts"))
     Check($"{item.Attribute("id")!.Value} goes through people", flags.Attribute("MultiplePenetration")?.Value == "true");
     Check($"{item.Attribute("id")!.Value} is stopped by shields", flags.Attribute("CanPenetrateShield") == null && flags.Attribute("BonusAgainstShield")?.Value == "true");
 }
+
+// The numbers on the hammer's tooltip (from the XML) should be what its hits really do.
+var hammer = items.Single(i => i.Attribute("id")!.Value == "dagamos_breaching_hammer");
+foreach (var w in hammer.Descendants("Weapon"))
+{
+    float N(string name) => float.Parse(w.Attribute(name)!.Value, CultureInfo.InvariantCulture);
+    bool two = w.Attribute("weapon_class")!.Value == "TwoHandedMace";
+    float weight = float.Parse(hammer.Attribute("weight")!.Value, CultureInfo.InvariantCulture);
+    float best = Enumerable.Range(0, 5).Max(i => Hit(N("speed_rating") / 4.5454545f, 0.75f + 0.045f * i, weight, N("weapon_length") / 100, HammerBalance.Inertia, HammerBalance.Center));
+    float damage = best * (two ? HammerBalance.TwoHanded : HammerBalance.OneHanded);
+    Check($"hammer {w.Attribute("item_usage")!.Value}: says {N("swing_damage")}, a good hit does about {damage:0}", Math.Abs(damage - N("swing_damage")) < 6);
+}
 return failed;
+
+// The game's own formula for how hard a swing lands (CombatStatCalculator.CalculateStrikeMagnitudeForSwing).
+static float Hit(float speed, float where, float weight, float length, float inertia, float center)
+{
+    float arm = length * where - center, v = speed * (0.5f + center);
+    float push = (v + speed * arm) / (1 / weight + arm * arm / inertia);
+    float v2 = v - push / weight, spin2 = speed - push * arm / inertia;
+    float lost = 0.5f * weight * (v * v - v2 * v2) + 0.5f * inertia * (speed * speed - spin2 * spin2) + 0.5f;
+    return 0.067f * lost;
+}

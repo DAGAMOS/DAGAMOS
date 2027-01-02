@@ -117,7 +117,7 @@ namespace Minigun
         // then lifted to BarrelAxisY by the game code.
         private static Shape Barrels()
         {
-            var s = new Shape { Color = Light };
+            var s = new Shape { Color = Light, Spins = true };
             for (int i = 0; i < 6; i++)
             {
                 Barrel(i, out float x, out float y);
@@ -137,7 +137,7 @@ namespace Minigun
         // The black insides of the barrels and the hole in the middle of the front plate.
         private static Shape Bores()
         {
-            var s = new Shape { Color = Black };
+            var s = new Shape { Color = Black, Spins = true };
             for (int i = 0; i < 6; i++)
             {
                 Barrel(i, out float x, out float y);

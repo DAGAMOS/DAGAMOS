@@ -17,6 +17,15 @@ you are on the campaign map. Equip both, then **hold attack** to fire and let go
   damage, spread, spin-up time, unlimited ammo, sparks, and a slower
   mode to use if the gun is invisible.
 
+## Breaching gear
+Also adds a **Tactical Breaching Hammer** and a **Heavy Ballistic Shield**, one of each per campaign.
+
+![The breaching gear](preview-breaching.png)
+
+- Hammer: one-handed with a shield, two-handed without (the game's weapon-mode key switches it). Blunt, can knock people
+  down and does extra damage to shields. Two-handed swings can also break through a block.
+- Shield: as big as the game's pavise, with 1500 hit points (the pavise has 750). The lamps are only for looks.
+
 ## Requirements
 Mount & Blade II: Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx and Mod Configuration Menu v5.
 
@@ -25,6 +34,7 @@ Mount & Blade II: Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx and Mod Con
 - `src/MinigunBehavior.cs`: the rapid fire: aiming, bullets, sounds, sparks, spinning barrels.
 - `src/FireClock.cs`: how many bullets are due each frame.
 - `src/Shape.cs`, `src/Models.cs`: the 3D models, built from round parts, boxes and bars in code.
+- `src/BreachingModels.cs`, `src/HammerStats.cs`: the hammer and shield models, and how hard the hammer hits.
 - `src/MeshPatches.cs`: hands those models to the game. If it fails, you see a crossbow instead.
 - `src/GiveBehavior.cs`: puts the gun in your inventory.
 - `src/Settings.cs`: the settings page.

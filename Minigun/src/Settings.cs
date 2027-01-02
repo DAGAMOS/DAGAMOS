@@ -16,7 +16,12 @@ namespace Minigun
         [SettingPropertyButton("Get a minigun", Content = "Give me one", Order = 0, RequireRestart = false,
             HintText = "Adds a minigun and an ammo drum to your inventory. Use it on the campaign map.")]
         [SettingPropertyGroup("Minigun", GroupOrder = 0)]
-        public Action GiveButton { get; set; } = GiveBehavior.GiveFromMenu;
+        public Action GiveButton { get; set; } = GiveBehavior.GunFromMenu;
+
+        [SettingPropertyButton("Get the breaching gear", Content = "Give me one of each", Order = 0, RequireRestart = false,
+            HintText = "Adds a breaching hammer and a ballistic shield to your inventory. Use it on the campaign map.")]
+        [SettingPropertyGroup("Breaching gear", GroupOrder = 1)]
+        public Action BreachingButton { get; set; } = GiveBehavior.BreachingFromMenu;
 
         [SettingPropertyInteger("Bullets per second", 5, 60, "0", Order = 1, RequireRestart = false,
             HintText = "How fast it fires once the barrels are spinning.")]

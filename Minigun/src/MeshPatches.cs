@@ -48,6 +48,8 @@ namespace Minigun
             switch (__0?.StringId)
             {
                 case Ids.Gun: return !TryBuild(Models.Gun, ref __result);
+                case Ids.Hammer: return !TryBuild(BreachingModels.Hammer, ref __result);
+                case Ids.Shield: return !TryBuild(BreachingModels.Shield, ref __result);
                 case Ids.Ammo:
                 case Ids.Bullet: return !TryBuild(Models.Round, ref __result);
                 default: return true;
@@ -67,7 +69,8 @@ namespace Minigun
         // Called while a battle loads, so the slow part doesn't happen when you draw the gun.
         public static void Preload()
         {
-            foreach (Func<Shape[]> model in new Func<Shape[]>[] { Models.Gun, Models.AmmoBox, Models.Round, Models.Tracer })
+            foreach (Func<Shape[]> model in new Func<Shape[]>[] 
+                     { Models.Gun, Models.AmmoBox, Models.Round, Models.Tracer, BreachingModels.Hammer, BreachingModels.Shield })
             {
                 Original(model);
             }
@@ -145,7 +148,7 @@ namespace Minigun
                     mesh.UnlockEditDataWrite(handle);
                 }
                 mesh.Color = shapes[i].Color;
-                if (shapes.Length > Models.FirstSpinning && i >= Models.FirstSpinning)
+                if (shapes[i].Spins)
                 {
                     mesh.SetLocalFrame(BarrelFrame(0f));
                 }

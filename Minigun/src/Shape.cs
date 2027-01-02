@@ -21,6 +21,7 @@ namespace Minigun
         public uint Color = 0xFFFFFFFF;                            // color of the whole shape
         public bool Glows;                                         // made of light instead of metal
         public bool Rough;                                         // dull instead of polished
+        public bool Spins;                                         // turns with the minigun's barrels
 
         private const float TexturesPerMeter = 2f;
 
@@ -143,6 +144,148 @@ namespace Minigun
                 }
             }
             return this;
+        }
+
+        // A part with hard edges, like something milled from a block: a stack of rectangles with cut-off corners, joined up.
+        // Each ring is four numbers: Z, half its size along X, half along Y, how much of each corner is cut off.
+        public Shape Loft(params float[] rings)
+        {
+            int count = rings.Length / 4;
+            float[][] Ring(int r)
+            {
+                float z = rings[r * 4], a = rings[r * 4 + 1], b = rings[r * 4 + 2], c = rings[r * 4 + 3];
+                return new[]
+                {
+                    new[] { a, c - b, z }, new[] { a, b - c, z }, new[] { a - c, b, z }, new[] { c - a, b, z },
+                    new[] { -a, b - c, z }, new[] { -a, c - b, z }, new[] { c - a, -b, z }, new[] { a - c, -b, z },
+                };
+            }
+            float[][] first = Ring(0), last = Ring(count - 1);
+            for (int i = 1; i < 7; i++)
+            {
+                Flat(first[0], first[i + 1], first[i]);
+                Flat(last[0], last[i], last[i + 1]);
+            }
+            for (int r = 0; r + 1 < count; r++)
+            {
+                float[][] low = Ring(r), high = Ring(r + 1);
+                for (int i = 0; i < 8; i++)
+                {
+                    int j = (i + 1) % 8;
+                    Flat(low[i], low[j], high[j]);
+                    Flat(low[i], high[j], high[i]);
+                }
+            }
+            return this;
+        }
+
+        // A tall plate with cut-off corners that curves back toward its left and right edges, like a shield.
+        // Its front faces Z. "bow" is how strongly it curves: the edge sits bow x (half width) squared further back.
+        public Shape Plate(float halfWidth, float halfHeight, float cut, float thick, float bow)
+        {
+            const int Columns = 16;
+            float X(int i) => i == 0 ? -halfWidth : i == Columns ? halfWidth
+                : (halfWidth - cut) * (2f * (i - 1) / (Columns - 2) - 1f);
+            float Top(float x) => halfHeight - Math.Max(0f, Math.Abs(x) - (halfWidth - cut));
+            Corner Point(float x, float y, int side)
+            {
+                float[] n = Unit(2 * bow * x, 0, 1);
+                return Make(x, y, side * thick / 2 - bow * x * x, side * n[0], 0, side * n[2], side * x, y);
+            }
+            float[] Edge(float x, float y, int side) => new[] { x, y, side * thick / 2 - bow * x * x };
+            for (int i = 0; i < Columns; i++)
+            {
+                float a = X(i), b = X(i + 1), ta = Top(a), tb = Top(b);
+                foreach (int side in new[] { 1, -1 })
+                {
+                    Corner p = Point(a, -ta, side), q = Point(b, -tb, side), r = Point(b, tb, side), t = Point(a, ta, side);
+                    Triangle(p, side > 0 ? q : r, side > 0 ? r : q);
+                    Triangle(p, side > 0 ? r : t, side > 0 ? t : r);
+                }
+                Flat(Edge(a, ta, 1), Edge(b, tb, 1), Edge(b, tb, -1));
+                Flat(Edge(a, ta, 1), Edge(b, tb, -1), Edge(a, ta, -1));
+                Flat(Edge(a, -ta, 1), Edge(b, -tb, -1), Edge(b, -tb, 1));
+                Flat(Edge(a, -ta, 1), Edge(a, -ta, -1), Edge(b, -tb, -1));
+            }
+            foreach (int side in new[] { 1, -1 })
+            {
+                float x = side * halfWidth, t = Top(x);
+                Flat(Edge(x, -t, side), Edge(x, -t, -side), Edge(x, t, -side));
+                Flat(Edge(x, -t, side), Edge(x, t, -side), Edge(x, t, side));
+            }
+            return this;
+        }
+
+        // A little four-sided spike standing on a surface that faces Z.
+        public Shape Stud(float x, float y, float half, float height)
+        {
+            var tip = new[] { x, y, height };
+            var foot = new[] { new[] { x + half, y - half, 0 }, new[] { x + half, y + half, 0 }, new[] { x - half, y + half, 0 }, new[] { x - half, y - half, 0 } };
+            for (int i = 0; i < 4; i++)
+            {
+                Flat(foot[i], foot[(i + 1) % 4], tip);
+            }
+            return this;
+        }
+
+        // Painted capital letters on a surface that faces Z, centered on (0, y). Only the letters listed here exist.
+        // Each letter is a few lines on a grid 4 wide and 6 tall: "0006" is a line from (0,0) to (0,6).
+        public Shape Text(string text, float y, float height)
+        {
+            float unit = height / 6, step = 5.6f * unit, left = -(text.Length * step - 1.6f * unit) / 2;
+            foreach (char letter in text)
+            {
+                foreach (string line in Lines(letter).Split(' '))
+                {
+                    float x0 = left + (line[0] - '0') * unit, y0 = y + (line[1] - '3') * unit;
+                    float x1 = left + (line[2] - '0') * unit, y1 = y + (line[3] - '3') * unit;
+                    float dx = x1 - x0, dy = y1 - y0, n = (float)Math.Sqrt(dx * dx + dy * dy), w = 0.45f * unit;
+                    dx *= w / n;
+                    dy *= w / n;
+                    float[] a = { x0 - dx + dy, y0 - dy - dx, 0 }, b = { x1 + dx + dy, y1 + dy - dx, 0 };
+                    float[] c = { x1 + dx - dy, y1 + dy + dx, 0 }, d = { x0 - dx - dy, y0 - dy + dx, 0 };
+                    Flat(a, b, c);
+                    Flat(a, c, d);
+                }
+                left += step;
+            }
+            return this;
+        }
+
+        private static string Lines(char letter)
+        {
+            switch (letter)
+            {
+                case 'A': return "0004 4044 0426 4426 0242";
+                case 'B': return "0006 0636 3645 4544 4433 0333 3342 4241 4130 3000";
+                case 'C': return "4536 3616 1605 0501 0110 1030 3041";
+                case 'E': return "0006 0646 0333 0040";
+                case 'G': return "4536 3616 1605 0501 0110 1030 3041 4143 4323";
+                case 'H': return "0006 4046 0343";
+                case 'I': return "2026";
+                case 'L': return "0600 0040";
+                case 'N': return "0006 0640 4046";
+                case 'R': return "0006 0636 3645 4544 4433 3303 2340";
+                case 'S': return "4536 3616 1605 0504 0413 1333 3342 4241 4130 3010 1001";
+                case 'T': return "0646 2620";
+                default: throw new ArgumentException("No drawing for the letter " + letter);
+            }
+        }
+
+        // One triangle with a single flat direction. Skips triangles squeezed to nothing.
+        private void Flat(float[] a, float[] b, float[] c)
+        {
+            float[] n = Cross(new[] { b[0] - a[0], b[1] - a[1], b[2] - a[2] }, new[] { c[0] - a[0], c[1] - a[1], c[2] - a[2] });
+            float size = (float)Math.Sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            if (size < 1e-9f)
+            {
+                return;
+            }
+            // Lay the metal texture on from the side this triangle faces most.
+            float ax = Math.Abs(n[0]), ay = Math.Abs(n[1]), az = Math.Abs(n[2]);
+            Corner Point(float[] p) => Make(p[0], p[1], p[2], n[0] / size, n[1] / size, n[2] / size,
+                ax > ay && ax > az ? p[1] : p[0], az >= ax && az >= ay ? p[1] : p[2]);
+            Triangle(Point(a), Point(b), Point(c));
         }
 
         // A flat bar from one point to another: wide along X, thick the other way.

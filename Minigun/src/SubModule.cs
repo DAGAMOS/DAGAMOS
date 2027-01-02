@@ -43,10 +43,18 @@ namespace Minigun
             MeshPatches.Forget();
         }
 
+        // Runs once a campaign or custom battle is ready, after the items are loaded.
+        public override void OnGameInitializationFinished(Game game)
+        {
+            base.OnGameInitializationFinished(game);
+            Try("Hammer stats", HammerStats.Apply);
+        }
+
         // A mission is any 3D scene: battle, siege, arena, town.
         public override void OnMissionBehaviorInitialize(Mission mission)
         {
             base.OnMissionBehaviorInitialize(mission);
+            Try("Hammer stats", HammerStats.Apply);
             mission.AddMissionBehavior(new MinigunBehavior());
         }
 
