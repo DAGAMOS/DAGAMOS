@@ -34,7 +34,7 @@ namespace Minigun
         // How a thrown tomahawk sits in what it hit: blade in, handle sticking out. Worked out like the game's own axes.
         private static MatrixFrame InTarget()
         {
-            const float headHeight = 0.23f, bladeReach = 0.085f;
+            const float headHeight = 0.25f, bladeReach = 0.108f;
             Mat3 turn = Mat3.Identity;
             turn.RotateAboutUp((float)Math.PI / 2f);
             turn.RotateAboutSide(-30f * (float)Math.PI / 180f);

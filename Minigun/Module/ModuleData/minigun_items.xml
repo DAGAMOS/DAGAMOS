@@ -119,10 +119,10 @@
 
   <!-- The breaching sword. Worn in its own sheath (holster_mesh: the empty sheath, holster_mesh_with_weapon: with the sword in it). -->
   <Item id="dagamos_breaching_sword" name="{=!}Tactical Breaching Sword" body_name="bo_mace_a" holster_body_name="bo_axe_short" recalculate_body="true" mesh="mace_head_1"
-        holster_mesh="mace_head_1" holster_mesh_with_weapon="mace_head_1" weight="1.5" appearance="1" difficulty="0" value="20000" is_merchandise="false"
+        holster_mesh="mace_head_1" holster_mesh_with_weapon="mace_head_1" weight="1.8" appearance="1" difficulty="0" value="20000" is_merchandise="false"
         Type="OneHandedWeapon" item_holsters="sword_left_hip_3:sword_left_hip:sword_left_hip_2:sword_back" holster_position_shift="0,0,-0.1">
     <ItemComponent>
-      <Weapon weapon_class="OneHandedSword" weapon_balance="70" thrust_speed="96" speed_rating="98" weapon_length="74" swing_damage="95" swing_damage_type="Cut"
+      <Weapon weapon_class="OneHandedSword" weapon_balance="70" thrust_speed="94" speed_rating="95" weapon_length="101" swing_damage="95" swing_damage_type="Cut"
               thrust_damage="45" thrust_damage_type="Pierce" item_usage="onehanded_block_shield_swing_thrust" physics_material="metal_weapon" modifier_group="sword">
         <WeaponFlags MeleeWeapon="true" />
       </Weapon>

@@ -55,8 +55,8 @@ if len(sys.argv) > 3 and sys.argv[3] == "weapons":  # the sword, knife, tomahawk
     def row(*pictures): return np.hstack(pictures)
     up, side = [1, 0, 0], [0, -1, 0]
     sword, sheath, knife, ksheath, hawk, pistol, pouch = (load(n) for n in ("sword", "sword_sheathed", "knife", "knife_sheathed", "tomahawk", "pistol", "pouch"))
-    m = np.array([0, 0, .31])
-    a = row(pic(sword, side, up, 800, 200, 850, m), pic(sheath, side, up, 800, 200, 850, m))
+    m = np.array([0, 0, .44])
+    a = row(pic(sword, side, up, 800, 200, 650, m), pic(sheath, side, up, 800, 200, 650, m))
     m = np.array([0, 0, .11])
     b = row(pic(knife, side, up, 560, 220, 1250, m), pic(ksheath, side, up, 560, 220, 1250, m), pic(hawk, [-.3, -1, .2], up, 480, 220, 1050, np.array([0, 0, .08])))
     m = np.array([0, .03, .06])

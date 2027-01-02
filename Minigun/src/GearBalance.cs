@@ -18,7 +18,7 @@ namespace Minigun
                 case "dagamos_breaching_hammer":
                     return new GearBalance { Center = 0.54f, Inertia = 0.30f, Swing = weaponClass == "TwoHandedMace" ? 2.20f : 1.45f, Thrust = 1f };
                 case "dagamos_breaching_sword":
-                    return new GearBalance { Center = 0.28f, Inertia = 0.120f, Swing = 7.09f, Thrust = 2.70f };
+                    return new GearBalance { Center = 0.38f, Inertia = 0.200f, Swing = 5.20f, Thrust = 2.62f };
                 case "dagamos_combat_knife":
                     return new GearBalance { Center = 0.10f, Inertia = 0.015f, Swing = 11.66f, Thrust = 3.24f };
                 case "dagamos_tomahawk":

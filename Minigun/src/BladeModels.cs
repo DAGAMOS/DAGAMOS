@@ -65,7 +65,8 @@ namespace Minigun
 
         private static float[] SwordMap(float px, float py) =>
             px > 632 ? new[] { (572 - py) * 0.00074f, (757 - px) * 0.00088f }            // handle
-                     : new[] { (572 - py) * 0.00090f, 0.110f + (632 - px) * 0.00113f }; // blade
+                     : px > 600 ? new[] { (572 - py) * 0.00098f, 0.110f + (632 - px) * 0.00113f } // guard
+                     : new[] { (572 - py) * 0.00098f, 0.146f + (600 - px) * 0.00164f }; // blade, longer than in the picture
 
         private const float SwordThick = 0.0032f;
 
@@ -304,64 +305,99 @@ namespace Minigun
             return s;
         }
 
-        // ----- The tomahawk. Measured straight in meters: first along the shaft (Z), then toward the spike (Y). -----
+        // ----- The tomahawk, traced from the lower side view in your picture, enlarged 7 times. -----
 
-        private static float[] HawkMap(float z, float y) => new[] { y, z };
+        private static float[] HawkMap(float px, float py) => new[] { (345 - py) * 0.00036f, (890 - px) * 0.00036f };
+
+        private const float HawkThick = 0.0036f;
 
         private static Shape HawkBody()
         {
-            const float t = 0.0032f;
+            const float t = HawkThick;
             Shape s = Flat(Dark);
-            // The shaft, with a long slot and two short ones near the head.
-            Slab(s, HawkMap, 2, -0.112f, -0.012f, t, -0.112f, 0.012f, t, 0.055f, -0.0125f, t, 0.055f, 0.0125f, t);
-            foreach (int side in new[] { -1, 1 })
+            // The horn on top, behind its sharpened front.
+            Slab(s, HawkMap, 2, 172, 66, 0.0006f, 177, 66, 0.0006f, 156, 100, 0.0020f, 180, 100, 0.0020f, 134, 150, 0.0032f, 184, 150, 0.0032f,
+                117, 195, t, 190, 195, t, 110, 215, t, 194, 215, t, 106, 228, t, 187, 228, t, 98, 246, t, 194, 246, t, 88, 262, t, 206, 262, t);
+            // The window in the head: a straight bar in front of it, a curved web behind it.
+            Slab(s, HawkMap, 2, 88, 262, t, 138, 262, t, 87, 275, t, 128, 275, t, 84, 360, t, 127, 360, t, 81, 440, t, 128, 440, t, 79, 455, t, 140, 455, t);
+            Slab(s, HawkMap, 2, 138, 262, t, 206, 262, t, 160, 272, t, 216, 273, t, 172, 285, t, 232, 287, t, 185, 302, t, 232, 302, t, 203, 325, t, 232, 325, t,
+                206, 345, t, 232, 345, t, 203, 368, t, 232, 368, t, 190, 385, t, 232, 385, t);
+            Slab(s, HawkMap, 2, 190, 385, t, 292, 385, t, 180, 400, t, 250, 400, t, 168, 425, t, 226, 425, t, 160, 445, t, 215, 448, t, 140, 455, t, 214, 455, t);
+            // Below the window, around the big round cut-out and out to the heel of the blade.
+            Slab(s, HawkMap, 2, 79, 455, t, 214, 455, t, 78, 480, t, 218, 480, t, 77, 505, t, 237, 505, t, 76, 520, t, 264, 520, t);
+            Slab(s, HawkMap, 6, 76, 520, t, 120, 520, t, 180, 520, t, 235, 520, t, 275, 520, t, 297, 520, t,
+                74, 590, t, 125, 588, t, 180, 582, t, 235, 570, t, 285, 552, t, 313, 538, t);
+            // The shaft: an upper and a lower rail that touch, except where the two slots are.
+            var top = new List<float>();
+            var low = new List<float>();
+            void Rail(float x, float upper, float lower, float gap)
             {
-                Slab(s, HawkMap, 2, 0.055f, side * 0.0065f, t, 0.055f, side * 0.0125f, t, 0.190f, side * 0.0065f, t, 0.190f, side * 0.0135f, t);
+                top.AddRange(new[] { x, upper, t, x, 335f - gap, t });
+                low.AddRange(new[] { x, 335f + gap, t, x, lower, t });
             }
-            foreach (float[] bridge in new[] { new[] { 0.055f, 0.068f }, new[] { 0.120f, 0.130f }, new[] { 0.158f, 0.168f }, new[] { 0.186f, 0.191f } })
+            Rail(232, 287, 385, 0);
+            Rail(264, 287, 385, 0);
+            Rail(268, 287, 385, 9);
+            Rail(277, 287, 385, 15);
+            for (int i = 0; i < 4; i++) // thumb notches
             {
-                Slab(s, HawkMap, 2, bridge[0], -0.0066f, t, bridge[0], 0.0066f, t, bridge[1], -0.0066f, t, bridge[1], 0.0066f, t);
+                float x = 302 + i * 26, drop = i == 2 ? 20 : i == 3 ? 9 : i == 1 ? 1 : 0;
+                Rail(x, 287, 385 + drop, 15);
+                Rail(x + 3, 294, 385 + drop, 15);
+                Rail(x + 11, 294, 385 + drop + (i == 1 ? 9 : i == 2 ? -4 : 0), 15);
+                Rail(x + 14, 287, 385 + drop + (i == 1 ? 13 : i == 2 ? -5 : 0), i == 3 ? 12 : 15);
             }
-            // The eye of the head.
-            Slab(s, HawkMap, 2, 0.190f, -0.0135f, 0.0046f, 0.190f, 0.0135f, 0.0046f, 0.205f, -0.0200f, 0.0050f, 0.205f, 0.0170f, 0.0050f,
-                0.258f, -0.0200f, 0.0050f, 0.262f, 0.0170f, 0.0050f, 0.268f, -0.0120f, 0.0042f, 0.268f, 0.0100f, 0.0042f);
-            // The blade up to where it is sharpened: a narrow neck that flares, with the lower corner hanging down like a beard.
-            Slab(s, HawkMap, 2, 0.206f, -0.0195f, 0.0044f, 0.258f, -0.0195f, 0.0044f, 0.204f, -0.034f, 0.0040f, 0.263f, -0.034f, 0.0040f,
-                0.193f, -0.050f, 0.0036f, 0.275f, -0.050f, 0.0036f, 0.178f, -0.062f, 0.0030f, 0.287f, -0.060f, 0.0030f);
-            // The spike on the back, bent a little toward the front.
-            Slab(s, HawkMap, 3, 0.214f, 0.0165f, 0.0020f, 0.236f, 0.0165f, 0.0048f, 0.260f, 0.0165f, 0.0020f,
-                0.226f, 0.036f, 0.0014f, 0.243f, 0.036f, 0.0042f, 0.264f, 0.036f, 0.0014f,
-                0.242f, 0.056f, 0.0009f, 0.254f, 0.056f, 0.0030f, 0.270f, 0.056f, 0.0009f,
-                0.268f, 0.078f, 0.0002f, 0.270f, 0.078f, 0.0006f, 0.272f, 0.078f, 0.0002f);
-            // The pommel with its pointed end.
-            Slab(s, HawkMap, 2, -0.108f, -0.0150f, 0.0052f, -0.108f, 0.0140f, 0.0052f, -0.120f, -0.0165f, 0.0052f, -0.120f, 0.0125f, 0.0052f,
-                -0.129f, -0.0110f, 0.0040f, -0.129f, 0.0050f, 0.0040f);
-            return s;
+            Rail(402, 287, 389, 0);
+            Rail(440, 285, 384, 0);
+            Rail(444, 285, 384, 9);
+            Rail(453, 285, 384, 15);
+            Rail(568, 281, 385, 15);
+            Rail(577, 281, 386, 9);
+            Rail(581, 281, 386, 0);
+            Rail(620, 279, 393, 0);
+            Rail(637, 277, 409, 0);
+            Rail(655, 276, 415, 0);
+            Rail(675, 276, 404, 0);
+            Slab(s, HawkMap, 2, top.ToArray());
+            Slab(s, HawkMap, 2, low.ToArray());
+            // The steel inside the handle, ending in the lanyard loop and the pointed pommel.
+            Slab(s, HawkMap, 2, 675, 274, t, 675, 404, t, 730, 273, t, 730, 383, t, 785, 269, t, 785, 399, t, 850, 265, t, 850, 400, t, 1000, 278, t, 1000, 393, t,
+                1060, 289, t, 1060, 408, t, 1100, 296, t, 1100, 444, t, 1112, 298, t, 1112, 451, t, 1146, 303, t, 1146, 451, t, 1166, 316, t, 1166, 428, t,
+                1186, 328, t, 1186, 404, t, 1192, 340, t, 1192, 385, t);
+            float[] m = HawkMap(1188, 364);
+            s.At(m[0], 0, m[1], 0, 0, -1, 1, 0, 0);
+            s.Lathe(6, 0f, 0.0070f, 0.004f, 0.0070f, 0.0105f, 0.0008f, 0.0105f, 0f);
+            return s.At(0, 0, 0, 0, 0, 1, 1, 0, 0);
         }
 
         private static Shape HawkEdge()
         {
+            const float t = HawkThick;
             Shape s = Flat(Steel, false);
-            Slab(s, HawkMap, 2, 0.178f, -0.0620f, 0.0030f, 0.167f, -0.0690f, 0f, 0.200f, -0.0619f, 0.0030f, 0.194f, -0.0800f, 0f,
-                0.226f, -0.0616f, 0.0030f, 0.224f, -0.0850f, 0f, 0.254f, -0.0611f, 0.0030f, 0.256f, -0.0830f, 0f, 0.287f, -0.0600f, 0.0030f, 0.297f, -0.0690f, 0f);
+            // The chopping edge: from the long front point, in a shallow curve, back to the heel.
+            Slab(s, HawkMap, 2, 74, 590, t, 66, 632, 0, 125, 588, t, 115, 642, 0, 180, 582, t, 180, 645, 0, 235, 570, t, 245, 638, 0,
+                285, 552, t, 305, 619, 0, 313, 538, t, 358, 588, 0);
+            // The sharpened front of the horn.
+            Slab(s, HawkMap, 2, 174, 55, 0, 177, 66, 0.0006f, 168, 62, 0, 172, 66, 0.0006f, 140, 100, 0, 156, 100, 0.0020f, 113, 150, 0, 134, 150, 0.0032f,
+                96, 200, 0, 117, 195, t, 92, 220, 0, 110, 215, t, 88, 246, 0.0010f, 98, 246, t, 88, 262, t, 88.2f, 262, t);
             return s;
         }
 
         private static Shape HawkGrip()
         {
             Shape s = Flat(Olive);
-            Scale(s, (z, y) => new[] { -y, z }, 0.0125f, 0.0045f, -0.108f, -0.0145f, 0.0165f, -0.098f, -0.0165f, 0.0190f, -0.075f, -0.0155f, 0.0165f, -0.040f, -0.0155f, 0.0150f,
-                0.000f, -0.0165f, 0.0165f, 0.030f, -0.0160f, 0.0170f, 0.052f, -0.0150f, 0.0160f, 0.062f, -0.0125f, 0.0125f);
+            Scale(s, HawkMap, 0.0125f, 13f, 612, 316, 346, 640, 279, 390, 655, 277, 410, 690, 276, 394, 730, 275, 379, 785, 271, 395, 850, 267, 396,
+                930, 270, 391, 1000, 280, 389, 1050, 290, 402, 1090, 296, 418, 1110, 300, 420, 1150, 308, 388, 1160, 320, 368);
             return s;
         }
 
         private static Shape HawkGrooves()
         {
             Shape s = Flat(Groove);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 5; i++)
             {
-                float z = -0.068f + i * 0.0165f;
-                Slab(s, HawkMap, 2, z, -0.0095f, 0.0128f, z + 0.005f, -0.0095f, 0.0128f, z + 0.011f, 0.0100f, 0.0128f, z + 0.016f, 0.0100f, 0.0128f);
+                float x = 843 + i * 46;
+                Slab(s, HawkMap, 2, x - 6, 297 + i, 0.0128f, x + 6, 297 + i, 0.0128f, x - 52, 362, 0.0128f, x - 40, 362, 0.0128f);
             }
             return s;
         }
@@ -369,8 +405,9 @@ namespace Minigun
         private static Shape HawkBolts()
         {
             Shape s = Flat(Steel, false);
-            Screw(s, HawkMap, -0.088f, 0f, 0.0123f, 0.0058f);
-            Screw(s, HawkMap, 0.046f, 0f, 0.0123f, 0.0058f);
+            Screw(s, HawkMap, 714, 329, 0.0123f, 0.0068f);
+            Screw(s, HawkMap, 1073, 347, 0.0123f, 0.0068f);
+            Screw(s, HawkMap, 1133, 428, 0.0034f, 0.0048f);
             return s;
         }
     }
