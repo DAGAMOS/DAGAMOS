@@ -4,9 +4,9 @@
      listed, because the game counts on them, but nobody can use them. -->
 <MissionShips>
   <MissionShip id="dagamos_gunboat" prefab="fishing_ship_nested" mass="60000" maximum_submerged_volume_ratio="0.7"
-               lateral_drag_shift_max="0.1" lateral_drag_shift_critical_angle="10" oars_tip_speed="7.5" oarsmen_force_multiplier="10"
+               lateral_drag_shift_max="0.1" lateral_drag_shift_critical_angle="10" oars_tip_speed="7.5" oarsmen_force_multiplier="0.01"
                oar_friction_multiplier="30" oar_count="12" rudder_blade_length="1.5" rudder_blade_height="3.0" rudder_deflection_coef="4.5"
-               rudder_rotation_max="45" rudder_rotation_rate="60" rudder_force_max="9000" max_linear_speed="16" max_linear_acceleration="4"
+               rudder_rotation_max="45" rudder_rotation_rate="60" rudder_force_max="9000" max_linear_speed="20" max_linear_acceleration="5"
                max_angular_speed="28" max_angular_acceleration="50" bow_angle_limit_from_centerline="5" landing_depth="0.3"
                partial_hit_points_ratio="0.333" ship_physics_reference_id="big_ship_physics">
     <deployment_area width="8.80" length="36" />

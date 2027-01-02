@@ -34,11 +34,11 @@ float Reach(int group, int axis, bool top) => model.Pieces.Where(p => p.Group ==
 Check("the barrel is as long as the code thinks", Math.Abs(Reach(ModelFile.Gun, 1, true) - ModelFile.Muzzle) < 0.01f);
 Check("the turret turns without touching the cabin", Math.Max(-Reach(ModelFile.Turret, 1, false), Reach(ModelFile.Turret, 0, true)) < ModelFile.TurretY - 2.9f);
 string shape = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../tools/gunboat.py"));
-Check("the tools use the same measurements", new[] { "TURRET = np.array((0, 4.45, 1.10))", "TRUNNION = np.array((0, .62, .62))", "GUN_X, MUZZLE = .31, 3.55", "WHEEL = np.array((0, 1.33, 1.60))" }.All(shape.Contains)
+Check("the tools use the same measurements", new[] { "TURRET = np.array((0, 4.45, 1.10))", "TRUNNION = np.array((0, .62, .62))", "GUN_X, MUZZLE = .31, 3.55", "WHEEL = np.array((0, 1.33, 1.60))", "SEAT_X, SEAT_ROWS = 1.33, (-3.95, -4.80, -5.65, -6.50)", "(-9.6, .61), (-8, .57), (-7, .525), (-5.5, .418), (-4.5, .352), (-3, .332)" }.All(shape.Contains)
     && ModelFile.TurretY == 4.45f && ModelFile.TurretZ == 1.10f && ModelFile.TrunnionY == 0.62f && ModelFile.TrunnionZ == 0.62f && ModelFile.GunX == 0.31f && ModelFile.WheelY == 1.33f && ModelFile.WheelZ == 1.60f);
 
 // ----- Driving, with the water's resistance as the game's files have it -----
-const float Top = 16f;
+const float Top = 20f;
 float Drag(float v) => -Math.Sign(v) * (214.9f * v * v + 573f * Math.Abs(v) + Math.Min(1f, Math.Abs(v)) * 40000f) / 220000f;
 foreach (int fps in new[] { 30, 60, 120 })
 {
@@ -59,6 +59,22 @@ foreach (int fps in new[] { 30, 60, 120 })
     Check("   stops turning when you let go", Math.Abs(turning) < 0.01f);
 }
 Check("turns the other way when going backward", Driving.Turn(1f, -5f, 0f) > 0f);
+
+// ----- Waves: a simple boat on a spring, like the game's water, going through waves at full speed -----
+float Bob(float calm)
+{
+    float z = 0f, v = 0f, worstSpeed = 0f, dt = 1f / 60f;
+    Driving.Steady(Top, calm, out float bobbing, out _, out _);
+    for (int i = 0; i < 3600; i++)
+    {
+        float wave = 0.3f * (float)Math.Sin(6f * i * dt);
+        v += (11f * (wave - z) - 1f * v - bobbing * v) * dt; z += v * dt;
+        if (i > 1200) worstSpeed = Math.Max(worstSpeed, Math.Abs(v));
+    }
+    return worstSpeed;
+}
+Check($"bobs less: {Bob(0f):0.00} m/s before, {Bob(1f):0.00} now, {Bob(2f):0.00} at most calm", Bob(1f) < Bob(0f) * 0.75f && Bob(2f) < Bob(1f));
+Check("the engine's push comes and goes softly", Driving.Ease(0f, 5f, 1f / 60f) < 0.3f && Driving.Ease(4.9f, 5f, 1f / 60f) == 5f && Driving.Grip(0f) == 0f && Driving.Grip(1f) == 1f);
 
 // ----- Aiming: follow the shell with much smaller steps than the code does -----
 float worst = 0f;

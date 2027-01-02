@@ -8,13 +8,13 @@ Adds the "Armored Gunboat MK-V" to Bannerlord's sea battles: a fast motorboat wi
   friendly port. **Options > Mod Options > Gunboat** has a button for more.
 - It is also in the naval custom battle's ship list, which is the quickest way to try it. (The small picture there still
   shows the fishing ship it is built on.)
-- One person is enough to sail it. There is room for a few more on the aft deck.
+- One person is enough to sail it. The crew sits on eight seats on the aft deck.
 - At the helm: **W** full ahead, **S** brake and reverse, **A** and **D** to steer.
 - The cannons follow your view. Hold the **left mouse button** to fire. The ring turns white when they are ready, orange
   while they reload, and red while they turn, when the target is too far, or when the cabin is in the way.
 - Shells damage and burn enemy ships, explode, and hurt enemies close by.
 - When someone else steers, the crew fires at the nearest enemy ship.
-- Settings: top speed, engine sound, paint brightness, cannons on or off, damage, time between shots, crew fire.
+- Settings: top speed, calm ride, engine sound, paint brightness, cannons on or off, damage, time between shots, crew fire.
 
 ## Requirements
 Mount & Blade II: Bannerlord 1.5.7 with the War Sails DLC, Harmony, ButterLib, UIExtenderEx and Mod Configuration Menu v5.

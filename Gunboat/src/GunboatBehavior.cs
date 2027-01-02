@@ -73,7 +73,6 @@ namespace Gunboat
                 if (Boat.IsGunboat(ship) && Find(ship) == null)
                 {
                     SubModule.Log("a gunboat was missed at the start of the battle");
-                    Boat.MoveHelm(ship);
                     Add(ship);
                 }
             }
@@ -120,7 +119,7 @@ namespace Gunboat
                 {
                     foreach (Boat boat in _boats)
                     {
-                        boat.Drive(settings.TopSpeed);
+                        boat.Drive(fixedDt, settings.Speed, settings.CalmRide);
                     }
                 });
             }

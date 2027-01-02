@@ -23,6 +23,21 @@ namespace Gunboat
         public const float GunX = 0.31f, Muzzle = 3.55f;           // distance of each barrel from the middle, and its length
         public const float WheelY = 1.33f, WheelZ = 1.60f, WheelRadius = 0.20f;
 
+        // How high the aft deck is. The same line as DECK in tools/gunboat.py.
+        private static readonly float[] DeckY = { -9.6f, -8f, -7f, -5.5f, -4.5f, -3f }, DeckZ = { 0.61f, 0.57f, 0.525f, 0.418f, 0.352f, 0.332f };
+
+        public static float DeckHeight(float y)
+        {
+            for (int i = 1; i < DeckY.Length; i++)
+            {
+                if (y <= DeckY[i])
+                {
+                    return DeckZ[i - 1] + (DeckZ[i] - DeckZ[i - 1]) * Math.Max(0f, (y - DeckY[i - 1]) / (DeckY[i] - DeckY[i - 1]));
+                }
+            }
+            return DeckZ[DeckZ.Length - 1];
+        }
+
         public class Piece
         {
             public int Group, Kind;

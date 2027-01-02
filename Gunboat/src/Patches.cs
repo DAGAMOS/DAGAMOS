@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using NavalDLC.Missions.Objects;
+using NavalDLC.Missions.ShipActuators;
+using TaleWorlds.MountAndBlade;
 using NavalDLC.View;
 using NavalDLC;
 using TaleWorlds.CampaignSystem.Naval;
@@ -19,6 +21,7 @@ namespace Gunboat
         public static void Battle(Harmony harmony)
         {
             harmony.Patch(AccessTools.Method(typeof(MissionShip), "InitForMission"), new HarmonyMethod(typeof(Patches), nameof(BeforeInit)), new HarmonyMethod(typeof(Patches), nameof(AfterInit)));
+            harmony.Patch(AccessTools.Method(typeof(MissionOar), "FixedUpdate"), postfix: new HarmonyMethod(typeof(Patches), nameof(AfterOar)));
         }
 
         // Ports, the shipyard and the campaign map.
@@ -59,6 +62,7 @@ namespace Gunboat
                 {
                     Boat.ClearSpawnPoints(__instance);
                     Boat.MoveHelm(__instance);
+                    Seats.Place(__instance);
                 }
             });
         }
@@ -67,7 +71,16 @@ namespace Gunboat
         {
             if (Boat.IsGunboat(__instance))
             {
-                GunboatBehavior.Current?.Add(__instance);
+                Mission.Current?.GetMissionBehavior<GunboatBehavior>()?.Add(__instance);
+            }
+        }
+
+        // The crew only sits, so their oars stay pulled in.
+        private static void AfterOar(MissionOar __instance)
+        {
+            if (Boat.IsGunboat(__instance.OwnerShip))
+            {
+                __instance.SetRetractOars(true);
             }
         }
 

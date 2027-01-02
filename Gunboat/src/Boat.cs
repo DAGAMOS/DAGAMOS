@@ -29,26 +29,10 @@ namespace Gunboat
             Turret = new Turret(ship, _parts);
             _engine = new EngineSound(ship.GameEntity.Scene);
             ship.SetCustomSailSetting(true, SailInput.Raised); // there is no sail, so nobody should use it
-            foreach (ShipOarMachine oar in ship.LeftSideShipOarMachines)
-            {
-                Close(oar);
-            }
-            foreach (ShipOarMachine oar in ship.RightSideShipOarMachines)
-            {
-                Close(oar);
-            }
+            Seats.PullIn(ship);
         }
 
         public static bool IsGunboat(MissionShip ship) => ship?.ShipOrigin?.Hull?.StringId == Ids.Ship;
-
-        private static void Close(ShipOarMachine oar)
-        {
-            oar.SetIsDisabledForAI(true);
-            foreach (StandingPoint seat in oar.StandingPoints)
-            {
-                seat.SetIsDisabledForPlayersSynched(true);
-            }
-        }
 
         public Agent Pilot
         {
@@ -63,13 +47,19 @@ namespace Gunboat
 
         // ----- The engine. Runs in step with the game's physics. -----
 
-        public void Drive(float topSpeed)
+        private float _push;
+        private int _steps;
+        private float _time, _bob, _rock, _fastest;
+
+        public void Drive(float dt, float topSpeed, float calm)
         {
             NavalPhysics physics = Ship.Physics;
-            if (!Works || physics == null || physics.IsAnchored || physics.LastSubmergedHeightFactorForActuators < 0.3f)
+            if (!Works || physics == null || physics.IsAnchored)
             {
-                return; // in the air or broken: the propellers don't reach the water
+                _push = 0f;
+                return;
             }
+            float grip = Driving.Grip(physics.LastSubmergedHeightFactorForActuators);
             Mat3 rotation = Ship.GameEntity.GetBodyWorldTransform().rotation;
             Vec3 forward = rotation.f;
             forward.z = 0f;
@@ -82,12 +72,37 @@ namespace Gunboat
             bool manned = Pilot != null;
             int throttle = !manned ? 0 : keys.RowerLongitudinal == RowerLongitudinalInput.Forward ? 1 : keys.RowerLongitudinal == RowerLongitudinalInput.Backward ? -1 : 0;
             bool tied = Ship.GetIsConnected();
-            Vec3 push = forward * (Driving.Push(throttle, speed, topSpeed, keys.RowerLongitudinal == RowerLongitudinalInput.Stop) * (tied ? 0.15f : 1f));
+            _push = Driving.Ease(_push, Driving.Push(throttle, speed, topSpeed, keys.RowerLongitudinal == RowerLongitudinalInput.Stop) * (tied ? 0.15f : 1f), dt);
+            Vec3 spin = physics.AngularVelocity;
+            Driving.Steady(speed, tied ? 0f : calm, out float bobbing, out float rocking, out float level);
+            Vec3 push = (forward * _push - Vec3.Up * (physics.LinearVelocity.z * bobbing)) * grip;
             physics.ApplyForceToDynamicBody(in push, GameEntityPhysicsExtensions.ForceMode.Acceleration);
-            if (manned && !tied)
+            if (!tied)
             {
-                var turn = new Vec3(0f, 0f, Driving.Turn(keys.RudderLateral, speed, physics.AngularVelocity.z));
+                Vec3 lean = Vec3.CrossProduct(rotation.u, Vec3.Up); // turning around this makes the boat level again
+                Vec3 turn = new Vec3(lean.x * level - spin.x * rocking, lean.y * level - spin.y * rocking, manned ? Driving.Turn(keys.RudderLateral, speed, spin.z) : 0f) * grip;
                 physics.ApplyTorque(in turn, GameEntityPhysicsExtensions.ForceMode.Acceleration);
+            }
+            Measure(dt, speed, physics.LinearVelocity.z, spin, manned);
+        }
+
+        // For the game's log, twice a minute: how rough the ride really is.
+        private void Measure(float dt, float speed, float rising, Vec3 spin, bool manned)
+        {
+            if (!manned)
+            {
+                return;
+            }
+            _steps++;
+            _time += dt;
+            _bob += rising * rising;
+            _rock += spin.x * spin.x + spin.y * spin.y;
+            _fastest = Math.Max(_fastest, speed);
+            if (_time >= 30f)
+            {
+                SubModule.Log($"ride: up to {_fastest:0.0} m/s, bobbing {Math.Sqrt(_bob / _steps):0.00} m/s, rocking {Math.Sqrt(_rock / _steps) * 57.3:0.0} degrees/s, {_steps / _time:0} steps a second");
+                _steps = 0;
+                _time = _bob = _rock = _fastest = 0f;
             }
         }
 
@@ -98,7 +113,7 @@ namespace Gunboat
             Turret.Show(dt);
             Dress.Steer(_parts, Driving.Clamp(Ship.VisualRudderRotationPercentage, 1f));
             MatrixFrame frame = Ship.GlobalFrame;
-            _engine.Update(now, audible && settings.EngineSound && Works && Pilot != null, frame.TransformToParent(new Vec3(0f, -6f, 0.2f)), Ship.Physics.LinearVelocity.Length, settings.TopSpeed);
+            _engine.Update(now, audible && settings.EngineSound && Works && Pilot != null, frame.TransformToParent(new Vec3(0f, -6f, 0.2f)), Ship.Physics.LinearVelocity.Length, settings.Speed);
         }
 
         public void Silence() => _engine.Stop();
@@ -171,6 +186,13 @@ namespace Gunboat
                     if (frame.TransformToLocal(in spot).y > -3.2f)
                     {
                         point.RemoveTag(tag);
+                    }
+                    else if (Math.Abs(frame.TransformToLocal(in spot).x) > 0.9f)
+                    {
+                        // A seat is there now, so this one goes to the free space at the very back.
+                        MatrixFrame place = point.GetGlobalFrame();
+                        place.origin = frame.TransformToParent(new Vec3(frame.TransformToLocal(in spot).x > 0f ? 0.35f : -0.35f, -7.7f, 0.56f));
+                        point.SetGlobalFrame(in place, true);
                     }
                 }
             }

@@ -248,8 +248,28 @@ def hull():
     for k in range(3):
         P["inside"].tube([(2.1 + (.30 - .03 * k) * np.cos(a), -7.4 + (.30 - .03 * k) * np.sin(a), deck_z(-7.4) + .035 + .06 * k) for a in np.linspace(0, 2 * np.pi, 19)[:-1]], .034, 6, closed=True)
 
+    seats(P)
     cabin(P)
     return P
+
+
+# The crew's seats on the aft deck: how far from the middle, and how far back each row is. Same numbers as in src/Seats.cs.
+SEAT_X, SEAT_ROWS = 1.33, (-3.95, -4.80, -5.65, -6.50)
+
+
+def seats(P):
+    for y in SEAT_ROWS:
+        z = deck_z(y)
+        for sx in (-1, 1):
+            x = sx * SEAT_X
+            ring = lambda w, d, h, cy=0.: np.array([(x - w, y + cy - d, z + h), (x + w, y + cy - d, z + h), (x + w, y + cy + d, z + h), (x - w, y + cy + d, z + h)])
+            P["metal"].loft([ring(.17, .15, -.03), ring(.17, .15, .02), ring(.07, .07, .05), ring(.07, .07, .20)])     # foot
+            P["dark"].loft([ring(.24, .20, .19), ring(.25, .21, .22)])                                                 # pan
+            P["rubber"].loft([ring(.24, .20, .22), ring(.255, .215, .245), ring(.25, .21, .285), ring(.20, .17, .30)])  # cushion
+            lean = lambda w, h, t: np.array([(x - w, y - .29 - t - h * .12, z + h), (x + w, y - .29 - t - h * .12, z + h), (x + w, y - .21 - h * .12, z + h), (x - w, y - .21 - h * .12, z + h)])
+            P["rubber"].loft([lean(.19, .30, -.02), lean(.235, .34, 0), lean(.235, .70, 0), lean(.18, .78, -.02)])      # back
+            for side in (-1, 1):
+                P["metal"].tube([(x + side * .21, y - .12, z + .21), (x + side * .21, y - .34, z + .22), (x + side * .21, y - .41, z + .62)], .018, 6)
 
 
 # The cabin's outline at a few heights: half width of the front, y of the front, half width of the side, y where the side begins, y of the back

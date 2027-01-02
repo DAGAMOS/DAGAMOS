@@ -17,9 +17,13 @@ namespace Gunboat
         [SettingPropertyGroup("Boat", GroupOrder = 0)]
         public Action GiveButton { get; set; } = GiveBehavior.GiveFromMenu;
 
-        [SettingPropertyFloatingInteger("Top speed in battle", 8f, 25f, "0 m/s", Order = 1, RequireRestart = false, HintText = "The game's own ships do about 7 to 13.")]
+        [SettingPropertyFloatingInteger("Top speed in battle", 8f, 30f, "0 m/s", Order = 1, RequireRestart = false, HintText = "The game's own ships do about 7 to 13.")]
         [SettingPropertyGroup("Boat", GroupOrder = 0)]
-        public float TopSpeed { get; set; } = 16f;
+        public float Speed { get; set; } = 20f;
+
+        [SettingPropertyFloatingInteger("Calm ride", 0f, 2f, "0.0x", Order = 1, RequireRestart = false, HintText = "Higher: the waves shake the boat less. 0: as rough as the game's own ships.")]
+        [SettingPropertyGroup("Boat", GroupOrder = 0)]
+        public float CalmRide { get; set; } = 1f;
 
         [SettingPropertyBool("Engine sound", Order = 2, RequireRestart = false, HintText = "The engine runs while someone is at the helm.")]
         [SettingPropertyGroup("Boat", GroupOrder = 0)]
