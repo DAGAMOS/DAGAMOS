@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using HarmonyLib;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade.View;
+using Debug = TaleWorlds.Library.Debug;
 
 namespace Minigun
 {
@@ -57,12 +60,52 @@ namespace Minigun
         public static bool FlyingPrefix(ItemObject __0, ref MetaMesh __result) =>
             (__0?.StringId != Ids.Ammo && __0?.StringId != Ids.Bullet) || !TryBuild(Models.Tracer, ref __result);
 
+        // Building a model is slow, so each one is built once and kept here. The game gets cheap copies of it.
+        // (Up to v1.3.0 every bullet fired built its own new models, which made the game lag.)
+        private static readonly Dictionary<Func<Shape[]>, MetaMesh> Built = new Dictionary<Func<Shape[]>, MetaMesh>();
+
+        // Called while a battle loads, so the slow part doesn't happen when you draw the gun.
+        public static void Preload()
+        {
+            foreach (Func<Shape[]> model in new Func<Shape[]>[] { Models.Gun, Models.AmmoBox, Models.Round, Models.Tracer })
+            {
+                MetaMesh original = Original(model);
+                original.PreloadForRendering();
+                original.PreloadShaders(false, false);
+            }
+        }
+
+        public static void Forget() => Built.Clear();
+
+        private static MetaMesh Original(Func<Shape[]> model)
+        {
+            if (!Built.TryGetValue(model, out MetaMesh original) || !original.IsValid)
+            {
+                var time = Stopwatch.StartNew();
+                original = Built[model] = Build(model());
+                Debug.Print($"[Minigun] built model {model.Method.Name} in {time.ElapsedMilliseconds} ms");
+            }
+            return original;
+        }
+
+        private static MetaMesh Copy(MetaMesh original)
+        {
+            MetaMesh copy = original.CreateCopy();
+            for (int i = 0; i < original.MeshCount; i++) // make sure the color and position of each part come along
+            {
+                Mesh from = original.GetMeshAtIndex(i), to = copy.GetMeshAtIndex(i);
+                to.Color = from.Color;
+                to.SetLocalFrame(from.GetLocalFrame());
+            }
+            return copy;
+        }
+
         // True if our model was built. If not, the game carries on and shows its own stand-in model.
         private static bool TryBuild(Func<Shape[]> model, ref MetaMesh result)
         {
             try
             {
-                result = Build(model());
+                result = Copy(Original(model));
                 return true;
             }
             catch (Exception e)
@@ -82,10 +125,15 @@ namespace Minigun
                 UIntPtr handle = mesh.LockEditDataWrite();
                 try
                 {
-                    var corners = shapes[i].Corners;
-                    for (int c = 0; c + 2 < corners.Count; c += 3)
+                    shapes[i].Weld(out List<Shape.Corner> corners, out int[] triangles);
+                    var ids = new int[corners.Count];
+                    for (int c = 0; c < ids.Length; c++)
                     {
-                        mesh.AddFace(Add(mesh, corners[c], handle), Add(mesh, corners[c + 1], handle), Add(mesh, corners[c + 2], handle), handle);
+                        ids[c] = Add(mesh, corners[c], handle);
+                    }
+                    for (int t = 0; t + 2 < triangles.Length; t += 3)
+                    {
+                        mesh.AddFace(ids[triangles[t]], ids[triangles[t + 1]], ids[triangles[t + 2]], handle);
                     }
                     if (!shapes[i].Glows)
                     {
@@ -104,6 +152,8 @@ namespace Minigun
                 }
                 whole.AddMesh(mesh);
             }
+            // Once it's on the graphics card, free the editable version. The game does this for smithed weapons too.
+            whole.SetEditDataPolicy(EditDataPolicy.KeepUntilFirstRender);
             return whole;
         }
 

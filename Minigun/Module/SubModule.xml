@@ -3,7 +3,7 @@
 <Module>
   <Name value="Minigun" />
   <Id value="Minigun" />
-  <Version value="v1.3.0" />
+  <Version value="v1.3.1" />
   <SingleplayerModule value="true" />
   <MultiplayerModule value="false" />
   <ModuleCategory value="Singleplayer" />

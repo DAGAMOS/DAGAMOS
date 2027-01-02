@@ -37,6 +37,12 @@ namespace Minigun
             }
         }
 
+        public override void OnGameEnd(Game game)
+        {
+            base.OnGameEnd(game);
+            MeshPatches.Forget();
+        }
+
         // A mission is any 3D scene: battle, siege, arena, town.
         public override void OnMissionBehaviorInitialize(Mission mission)
         {

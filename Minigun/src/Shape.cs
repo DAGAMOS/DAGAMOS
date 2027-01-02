@@ -193,6 +193,25 @@ namespace Minigun
             Triangle(Point(0, 0), Point(1, 1), Point(0, 1));
         }
 
+        // The same triangles without repeated corners: each different corner once, plus which three make each triangle.
+        // Neighbors share corners, so the game has far fewer to store and draw.
+        public void Weld(out List<Corner> unique, out int[] triangles)
+        {
+            unique = new List<Corner>();
+            triangles = new int[Corners.Count];
+            var seen = new Dictionary<(float, float, float, float, float, float, (float, float, uint)), int>();
+            for (int i = 0; i < Corners.Count; i++)
+            {
+                Corner c = Corners[i];
+                var key = (c.X, c.Y, c.Z, c.NX, c.NY, c.NZ, (c.U, c.V, c.Tint));
+                if (!seen.TryGetValue(key, out triangles[i]))
+                {
+                    triangles[i] = seen[key] = unique.Count;
+                    unique.Add(c);
+                }
+            }
+        }
+
         // Moves a point from the part's own directions to the model's.
         private Corner Make(float x, float y, float z, float nx, float ny, float nz, float u, float v) => new Corner
         {

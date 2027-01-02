@@ -38,6 +38,16 @@ foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.Am
             float dot = (uy * vz - uz * vy) * (a.NX + b.NX + c.NX) + (uz * vx - ux * vz) * (a.NY + b.NY + c.NY) + (ux * vy - uy * vx) * (a.NZ + b.NZ + c.NZ);
             if (!(dot > 0)) wrong++;
         }
+    int before = 0, after = 0;
+    bool same = true;
+    foreach (var s in shapes)
+    {
+        s.Weld(out var unique, out var triangles);
+        before += s.Corners.Count;
+        after += unique.Count;
+        same &= triangles.Length == s.Corners.Count && triangles.Select((t, i) => unique[t].Equals(s.Corners[i])).All(x => x);
+    }
+    Check($"{name}: sharing corners keeps the same triangles ({before} corners become {after})", same);
     Check($"{name}: all {count} triangles face outward ({wrong} wrong)", wrong == 0);
     if (args.Length > 0)
         File.WriteAllLines(Path.Combine(args[0], name + ".txt"), shapes.SelectMany((s, k) => s.Corners.Select(c =>

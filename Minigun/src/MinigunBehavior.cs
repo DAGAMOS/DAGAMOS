@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
+using Debug = TaleWorlds.Library.Debug;
 
 namespace Minigun
 {
@@ -20,6 +22,8 @@ namespace Minigun
         private const float SparksEvery = 0.1f;
         private const float BarrelSpin = 30f;       // radians per second at full speed
         private const int CompanionBurst = 12;      // bullets per computer shot
+        private const int MaxInAir = 150;           // the game follows every flying bullet, so don't let them pile up
+        private const float LogEvery = 2f;
 
         private class Burst
         {
@@ -37,6 +41,9 @@ namespace Minigun
         private float _spin, _angle; // barrel speed and position
         private float _nextSound, _nextSparks;
         private int _soundUp, _soundBurst, _soundShot, _soundDown;
+        private readonly Stopwatch _work = new Stopwatch(); // time spent in this mod, for the log
+        private int _fired;
+        private float _nextLog, _slowestFrame;
         private bool _broken;        // set after an error, so a bug can't ruin your battle
 
         public override void AfterStart()
@@ -47,6 +54,14 @@ namespace Minigun
             _soundBurst = SoundEvent.GetEventIdFromString("minigun/burst");
             _soundShot = SoundEvent.GetEventIdFromString("minigun/shot");
             _soundDown = SoundEvent.GetEventIdFromString("minigun/spin_down");
+            try
+            {
+                MeshPatches.Preload();
+            }
+            catch (Exception e)
+            {
+                SubModule.Report("Minigun model", e);
+            }
         }
 
         public override void OnMissionTick(float dt)
@@ -58,14 +73,36 @@ namespace Minigun
             }
             try
             {
+                _work.Start();
                 TickPlayer(settings, dt);
                 TickBursts(settings, dt);
+                _work.Stop();
+                LogSpeed(dt);
             }
             catch (Exception e)
             {
                 _broken = true;
                 SubModule.Report("Minigun rapid fire", e);
             }
+        }
+
+        // While shooting, writes a line to the game's log now and then. If the game ever lags, it shows whether this mod is why.
+        private void LogSpeed(float dt)
+        {
+            _slowestFrame = Math.Max(_slowestFrame, dt);
+            if (Mission.CurrentTime < _nextLog)
+            {
+                return;
+            }
+            if (_fired > 0)
+            {
+                Debug.Print($"[Minigun] fired {_fired}, in the air {BulletsInAir()}, slowest frame {_slowestFrame * 1000f:0} ms, "
+                    + $"this mod used {_work.ElapsedMilliseconds} ms of the last {LogEvery:0} s");
+            }
+            _nextLog = Mission.CurrentTime + LogEvery;
+            _fired = 0;
+            _slowestFrame = 0f;
+            _work.Reset();
         }
 
         private void TickPlayer(Settings settings, float dt)
@@ -171,6 +208,11 @@ namespace Minigun
 
         private void Shoot(Agent shooter, Vec3 muzzle, Vec3 direction, Settings settings)
         {
+            if (BulletsInAir() >= MaxInAir)
+            {
+                return;
+            }
+            _fired++;
             Mat3 aim = Mat3.CreateMat3WithForward(in direction);
             // A random point in a circle around the aim. The square root spreads the bullets evenly.
             float off = (float)Math.Tan(settings.Spread * Math.PI / 180.0) * (float)Math.Sqrt(MBRandom.RandomFloat);
@@ -182,6 +224,20 @@ namespace Minigun
             float baseSpeed = BulletSpeed / (float)Math.Sqrt(Math.Max(settings.Damage, 0.01f));
             var bullet = new MissionWeapon(_bullet, null, shooter.Origin?.Banner, 1);
             Mission.AddCustomMissile(shooter, bullet, muzzle, way, Mat3.CreateMat3WithForward(in way), baseSpeed, BulletSpeed, false, null);
+        }
+
+        private int BulletsInAir()
+        {
+            int count = 0;
+            var missiles = Mission.MissilesList;
+            for (int i = 0; i < missiles.Count; i++)
+            {
+                if (missiles[i].Weapon.Item == _bullet)
+                {
+                    count++;
+                }
+            }
+            return count;
         }
 
         // The tip of the barrels, or your eyes if the tip is poking through a wall.
