@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mesh name is a normal game horse. The mod shows its own model instead (src/Patches.cs).
+  If that ever fails, you see a small horse instead of a crash.
+  body_length 72 makes the hidden horse low, so that you sit at the height of a quad bike's seat.
+-->
+<Items>
+  <Item id="dagamos_quadbike" name="{=!}Quad Bike ATV-M4" mesh="horse_brown" item_category="war_horse"
+        weight="290" difficulty="0" appearance="1" value="30000" is_merchandise="false" Type="Horse">
+    <ItemComponent>
+      <Horse monster="Monster.dagamos_quadbike" maneuver="75" speed="78" charge_damage="35" body_length="72"
+             extra_health="300" is_mountable="true" is_pack_animal="false" />
+    </ItemComponent>
+    <Flags Civilian="true" />
+  </Item>
+</Items>

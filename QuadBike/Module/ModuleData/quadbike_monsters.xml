@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Monsters>
+  <!--
+    To the game the quad bike is a horse that you can't see: that gives you mounting, riding, fighting from the saddle
+    and running people over. base_monster copies everything else from the game's horse.
+    Without the flags CanRear, RunsAwayWhenHit and CanWander it never rears, bolts or strolls off.
+    The "dog" sounds are soft steps instead of hooves; the engine covers them.
+  -->
+  <Monster id="dagamos_quadbike" base_monster="horse" sound_and_collision_info_class="dog">
+    <Flags Mountable="true" CanCharge="true" />
+  </Monster>
+</Monsters>
