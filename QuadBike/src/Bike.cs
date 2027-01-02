@@ -26,8 +26,6 @@ namespace QuadBike
         private static readonly int[] Groups = { ModelFile.Body, ModelFile.Steering, ModelFile.Wheel, ModelFile.Wheel, ModelFile.Wheel, ModelFile.Wheel };
         private readonly GameEntity[] _parts = new GameEntity[6];
         private readonly MetaMesh[] _models = new MetaMesh[6];
-        private GameEntity _horse;    // while the parts are attached to the hidden horse: that horse. Otherwise null.
-        private int _strayed;         // frames in a row that the attached parts weren't where they should be
         private GameEntity _smoke;
 
         private readonly float[] _ground = new float[4]; // how far the ground at each wheel is above the middle
@@ -37,6 +35,8 @@ namespace QuadBike
         private Vec3 _last;
         private bool _hasLast;
         private float _nextDust;
+        private float _age;
+        private bool _described;
 
         private Agent _holder;        // whose hands are on the handlebars
         private Mat3 _leftHand, _rightHand;
@@ -53,18 +53,12 @@ namespace QuadBike
             _seat = new Vec3(0f, 0.05f * horse, 1.36f * horse + BackToSeat);
             _size = SizeFor(_seat.z);
 
-            _horse = Settings.Instance?.Attach != false ? mount.AgentVisuals?.GetEntity() : null;
-            CreateParts(_horse);
-        }
-
-        private void CreateParts(GameEntity parent)
-        {
+            // The parts stand on their own in the world. (v1.1.1 hung them on the hidden horse, and the game drew neither.)
             for (int i = 0; i < _parts.Length; i++)
             {
                 _models[i] = Models.Part(Groups[i]);
                 _parts[i] = GameEntity.CreateEmpty(_scene);
                 _parts[i].AddMultiMesh(_models[i]);
-                parent?.AddChild(_parts[i]);
             }
         }
 
@@ -76,34 +70,13 @@ namespace QuadBike
             }
         }
 
-        // Lets go of the hidden horse: new parts in the same places, on their own.
-        private void Detach()
-        {
-            if (_horse == null)
-            {
-                return;
-            }
-            var places = new MatrixFrame[_parts.Length];
-            for (int i = 0; i < places.Length; i++)
-            {
-                places[i] = _parts[i].GetGlobalFrame();
-            }
-            RemoveParts();
-            _horse = null;
-            CreateParts(null);
-            for (int i = 0; i < places.Length; i++)
-            {
-                _parts[i].SetGlobalFrame(in places[i]);
-            }
-        }
-
         public void Update(float dt, float now, Settings settings, bool audible)
         {
             if (Gone || Wrecked || dt <= 0f || Mount.AgentVisuals == null || !Mount.AgentVisuals.IsValid())
             {
                 return;
             }
-            MatrixFrame horse = _horse != null ? _horse.GetGlobalFrame() : Mount.AgentVisuals.GetGlobalFrame();
+            MatrixFrame horse = Mount.AgentVisuals.GetGlobalFrame();
             Vec3 middle = horse.origin, up = new Vec3(0f, 0f, 1f);
             Vec3 forward = horse.rotation.f;
             forward.z = 0f;
@@ -115,16 +88,6 @@ namespace QuadBike
             var right = new Vec3(forward.y, -forward.x, 0f);
 
             float moved = _hasLast ? Vec3.DotProduct(middle - _last, forward) : 0f;
-            if (_horse != null && _hasLast)
-            {
-                // The game should have moved the attached parts along. If it doesn't, go back to moving them ourselves.
-                _strayed = _parts[0].GetGlobalFrame().origin.Distance(middle) > 2.5f ? _strayed + 1 : 0;
-                if (_strayed > 10)
-                {
-                    TaleWorlds.Library.Debug.Print("[QuadBike] the parts don't follow the horse; moving them separately");
-                    Detach();
-                }
-            }
             _last = middle;
             _hasLast = true;
             _motion.Update(dt, moved, (float)Math.Atan2(forward.y, forward.x), _size);
@@ -152,11 +115,11 @@ namespace QuadBike
             // Tilting moves the seat a little; take that back out, because the rider doesn't tilt along.
             Vec3 tilted = bodyTilt.f * (ModelFile.SeatY * _size) + bodyTilt.u * (ModelFile.SeatZ * _size);
             lift += ModelFile.SeatZ * _size - tilted.z;
-            Place(0, horse, center + up * lift, bodyTilt);
+            Place(0, center + up * lift, bodyTilt);
 
             Vec3 pivot = center + up * lift + bodyTilt.f * (ModelFile.PivotY * _size) + bodyTilt.u * (ModelFile.PivotZ * _size);
             Mat3 bars = Turn(bodyTilt, _motion.Steer * 0.8f);
-            Place(1, horse, pivot, bars);
+            Place(1, pivot, bars);
 
             for (int i = 0; i < 4; i++)
             {
@@ -167,7 +130,7 @@ namespace QuadBike
                 // Rolling forward takes the top of the wheel forward.
                 float cos = (float)Math.Cos(_motion.Roll), sin = (float)Math.Sin(_motion.Roll);
                 Vec3 f = turned.f * cos - turned.u * sin, u = turned.u * cos + turned.f * sin;
-                Place(2 + i, horse, hub, new Mat3(turned.s * side, f * side, u));
+                Place(2 + i, hub, new Mat3(turned.s * side, f * side, u));
             }
 
             HoldBars(dt, riding && settings.HandsOnBars ? rider : null, pivot, bars, right, forward);
@@ -181,6 +144,21 @@ namespace QuadBike
                 Mission.Current?.AddParticleSystemBurstByName("psys_game_hoof_default_col_s", new MatrixFrame(new Mat3(right, forward, up), spot), false);
             }
             DropArrows();
+            Describe(dt);
+        }
+
+        // One line in the game's log, a few seconds into the battle, in case the quad can't be seen.
+        private void Describe(float dt)
+        {
+            _age += dt;
+            if (_described || _age < 3f)
+            {
+                return;
+            }
+            _described = true;
+            GameEntity body = _parts[0];
+            TaleWorlds.Library.Debug.Print($"[QuadBike] quad: {_models[0].MeshCount} pieces, has data {_models[0].HasVertexBufferOrEditDataOrPackageItem()}, "
+                + $"visible {body.IsVisibleIncludeParents()}, size {_size:0.00}, {body.GetGlobalFrame().origin.Distance(Mount.Position):0.00} m from its mount");
         }
 
         // Finds out where the rider really sits. The slow part sets the seat; a little of the quick rest becomes the suspension's bounce.
@@ -306,7 +284,6 @@ namespace QuadBike
             _brakes.Release();
             LetGo();
             _engine.Stop();
-            Detach(); // the horse will be taken away, the wreck stays
             MatrixFrame frame = _parts[0].GetGlobalFrame();
             var spot = new MatrixFrame(Mat3.Identity, frame.origin + new Vec3(0f, 0f, 0.5f));
             Mission.Current?.AddParticleSystemBurstByName("psys_game_burning_boulder_coll", spot, false);
@@ -355,20 +332,12 @@ namespace QuadBike
             return action == Agent.ActionCodeType.Mount || action == Agent.ActionCodeType.Dismount;
         }
 
-        // Puts a part somewhere in the world. Attached parts are placed as seen from the horse, and the game carries them along.
-        private void Place(int part, MatrixFrame horse, Vec3 origin, Mat3 rotation)
+        // Puts a part somewhere in the world.
+        private void Place(int part, Vec3 origin, Mat3 rotation)
         {
             var frame = new MatrixFrame(new Mat3(rotation.s * _size, rotation.f * _size, rotation.u * _size), origin);
             // "false": this is a movement, not a jump. Otherwise the game blurs the quad like the ground that rushes by.
-            if (_horse == null)
-            {
-                _parts[part].SetGlobalFrame(in frame, false);
-                return;
-            }
-            Vec3 s = horse.rotation.s, f = horse.rotation.f, u = horse.rotation.u;
-            Vec3 Seen(Vec3 v) => new Vec3(Vec3.DotProduct(v, s) / s.LengthSquared, Vec3.DotProduct(v, f) / f.LengthSquared, Vec3.DotProduct(v, u) / u.LengthSquared);
-            var local = new MatrixFrame(new Mat3(Seen(frame.rotation.s), Seen(frame.rotation.f), Seen(frame.rotation.u)), Seen(origin - horse.origin));
-            _parts[part].SetFrame(ref local, false);
+            _parts[part].SetGlobalFrame(in frame, false);
         }
 
         // pitch lifts the front, roll lifts the right side.
