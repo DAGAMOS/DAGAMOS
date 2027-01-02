@@ -38,6 +38,17 @@ namespace MKVArsenal.Quad
             });
         }
 
+        public override void OnMissionTick(float dt)
+        {
+            base.OnMissionTick(dt);
+            Settings settings = Settings.Instance;
+            if (_broken || settings == null || _bikes.Count == 0 || dt <= 0f)
+            {
+                return;
+            }
+            Guard(() => _bikes.ForEach(bike => bike.Brake(dt, settings.BrakeStrength)));
+        }
+
         // Runs after everyone has moved and right before the picture is drawn, so the quad never trails behind its rider.
         public override void OnPreDisplayMissionTick(float dt)
         {

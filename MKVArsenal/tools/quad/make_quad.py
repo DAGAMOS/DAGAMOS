@@ -145,6 +145,14 @@ def main(folder, preview):
     for kind, parts in stickers.items():
         t, n = (np.concatenate([p[i] for p in parts]) for i in (0, 1))
         pieces.append((0, KINDS.index(kind), *weld(t, n, np.ones(t.shape[:2]))))
+    # The game needs far longer for one big piece than for a few small ones, so cut the big ones up.
+    small = []
+    for g, kind, corners, ids in pieces:
+        for k in range(0, len(ids), 1500):
+            used, new = np.unique(ids[k:k + 1500], return_inverse=True)
+            small.append((g, kind, corners[used], new.reshape(-1, 3).astype("<i4")))
+    print(len(pieces), "pieces cut into", len(small))
+    pieces = small
     with open(f"{folder}/quad.bin", "wb") as f:
         f.write(struct.pack("<4si", b"QUAD", len(pieces)))
         for g, kind, corners, ids in pieces:

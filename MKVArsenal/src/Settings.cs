@@ -68,47 +68,74 @@ namespace MKVArsenal
         [SettingPropertyGroup("Minigun", GroupOrder = 0)]
         public bool FreshModels { get; set; } = false;
 
+        // ---------------- MK-IV standard (the banner) ----------------
+
+        [SettingPropertyButton("Get the MK-IV standard", Content = "Give me one", Order = 0, RequireRestart = false,
+            HintText = "Adds the banner to your inventory. Use it on the campaign map.")]
+        [SettingPropertyGroup("MK-IV standard", GroupOrder = 2)]
+        public Action BannerButton { get; set; } = GiveBehavior.BannerFromMenu;
+
+        [SettingPropertyInteger("Movement speed bonus", 0, 100, "0'%'", Order = 1, RequireRestart = false,
+            HintText = "How much faster troops in the banner's formation move, horses too. Counts from the next battle.")]
+        [SettingPropertyGroup("MK-IV standard", GroupOrder = 2)]
+        public int BannerSpeed { get; set; } = 30;
+
+        [SettingPropertyInteger("Reload and fire rate bonus", 0, 100, "0'%'", Order = 2, RequireRestart = false,
+            HintText = "How much faster troops in the banner's formation reload, draw bows and throw. Speeds up the minigun too. Counts from the next battle.")]
+        [SettingPropertyGroup("MK-IV standard", GroupOrder = 2)]
+        public int BannerReload { get; set; } = 30;
+
         // ---------------- Juggernaut armor ----------------
 
         [SettingPropertyButton("Get the juggernaut armor", Content = "Give me one", Order = 0, RequireRestart = false,
             HintText = "Adds all five pieces to your inventory. Use it on the campaign map.")]
-        [SettingPropertyGroup("Juggernaut Armor", GroupOrder = 2)]
+        [SettingPropertyGroup("Juggernaut Armor", GroupOrder = 3)]
         public Action JuggernautButton { get; set; } = GiveBehavior.JuggernautFromMenu;
 
         [SettingPropertyInteger("Damage blocked by the suit", 0, 100, "0'%'", Order = 1, RequireRestart = false,
             HintText = "How much of the damage that gets through the armor is removed with all five pieces on. Each piece gives a fifth of it. 100% means nothing hurts you.")]
-        [SettingPropertyGroup("Juggernaut Armor", GroupOrder = 2)]
+        [SettingPropertyGroup("Juggernaut Armor", GroupOrder = 3)]
         public int DamageBlockedPercent { get; set; } = 75;
 
         [SettingPropertyBool("Unstoppable", Order = 2, RequireRestart = false,
             HintText = "With all five pieces on, hits don't interrupt you, push you back or knock you down.")]
-        [SettingPropertyGroup("Juggernaut Armor", GroupOrder = 2)]
+        [SettingPropertyGroup("Juggernaut Armor", GroupOrder = 3)]
         public bool Unstoppable { get; set; } = true;
 
         // ---------------- Quad bike ----------------
 
         [SettingPropertyButton("Get a quad bike", Content = "Give me one", Order = 0, RequireRestart = false,
             HintText = "Adds a quad bike and its armor kit to your inventory. Use it on the campaign map.")]
-        [SettingPropertyGroup("Quad Bike", GroupOrder = 3)]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 4)]
         public Action QuadBikeButton { get; set; } = GiveBehavior.QuadBikeFromMenu;
 
         [SettingPropertyBool("Engine sound", Order = 1, RequireRestart = false, HintText = "The engine runs while someone rides.")]
-        [SettingPropertyGroup("Quad Bike", GroupOrder = 3)]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 4)]
         public bool EngineSound { get; set; } = true;
 
         [SettingPropertyBool("Hands on the handlebars", Order = 2, RequireRestart = false,
             HintText = "Riders hold the handlebars while their weapons are put away. Turn this off if the arms look wrong.")]
-        [SettingPropertyGroup("Quad Bike", GroupOrder = 3)]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 4)]
         public bool HandsOnBars { get; set; } = true;
 
         [SettingPropertyFloatingInteger("Seat height", -0.25f, 0.25f, "0.00 m", Order = 3, RequireRestart = false,
             HintText = "Moves the body of the quad up or down if the rider floats above the seat or sinks into it.")]
-        [SettingPropertyGroup("Quad Bike", GroupOrder = 3)]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 4)]
         public float SeatHeight { get; set; } = 0f;
 
-        [SettingPropertyFloatingInteger("Paint brightness", 0.3f, 2f, "0.00", Order = 4, RequireRestart = false,
+        [SettingPropertyFloatingInteger("Brakes", 4f, 25f, "0", Order = 2, RequireRestart = false,
+            HintText = "How hard the quad brakes while you hold the back key. Higher stops sooner.")]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 4)]
+        public float BrakeStrength { get; set; } = 14f;
+
+        [SettingPropertyBool("Attach to the mount", Order = 5, RequireRestart = false,
+            HintText = "Ties the quad to its hidden horse, so that it can't shake or lag behind. Turn this off if the quad disappears. Shows from the next battle.")]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 4)]
+        public bool Attach { get; set; } = true;
+
+        [SettingPropertyFloatingInteger("Paint brightness", 0.3f, 3f, "0.00", Order = 4, RequireRestart = false,
             HintText = "Makes all colors of the quad darker or lighter. Shows from the next battle or screen.")]
-        [SettingPropertyGroup("Quad Bike", GroupOrder = 3)]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 4)]
         public float Brightness { get; set; } = 1f;
     }
 }

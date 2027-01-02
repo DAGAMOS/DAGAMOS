@@ -60,10 +60,35 @@ foreach (int fps in new[] { 20, 60, 144 })
     Check($"{fps} fps: leans out of the corner", left.LeanSide > 0.01f && right.LeanSide < -0.01f);
     Check($"{fps} fps: backing up steers the other way", back.Steer < -0.1f);
 }
+var shaky = new Motion();
+float worstLean = 0f, worstSteer = 0f;
+var random = new Random(1);
+for (int i = 0; i < 1200; i++)
+{
+    // A frame rate that isn't steady: the distance of one frame arrives with the time of another.
+    shaky.Update((float)(0.012 + 0.008 * random.NextDouble()), 15f * (float)(0.012 + 0.008 * random.NextDouble()), (float)(0.01 * random.NextDouble()), 1f);
+    if (i > 300) { worstLean = Math.Max(worstLean, Math.Max(Math.Abs(shaky.LeanBack), Math.Abs(shaky.LeanSide))); worstSteer = Math.Max(worstSteer, Math.Abs(shaky.Steer)); }
+}
+Check($"an unsteady frame rate doesn't shake the body ({worstLean:0.0000} rad) or the steering ({worstSteer:0.000} rad)", worstLean < 0.012f && worstSteer < 0.05f);
 var jump = new Motion();
 jump.Update(0.02f, 0f, 1f, 1f);
 jump.Update(0.02f, 300f, 2f, 1f);
 Check("being moved across the map doesn't spin the wheels", jump.Speed == 0f && jump.Roll == 0f);
+foreach (int fps in new[] { 30, 144 })
+{
+    // A game that ignores the allowed speed, and one that follows it: both must stop, and never roll backward.
+    foreach (bool obeys in new[] { false, true })
+    {
+        float speed = 20f, allowed = 20f, time = 0f, lowest = 20f;
+        for (; speed > 0.4f && time < 9f; time += 1f / fps)
+        {
+            allowed = Motion.BrakeTo(speed, allowed, 14f, 1f / fps);
+            speed = obeys ? Math.Min(speed, allowed) : speed - Motion.BrakePush(speed, allowed) / fps;
+            lowest = Math.Min(lowest, speed);
+        }
+        Check($"{fps} fps: brakes from 20 m/s in {time:0.0} s", time < 5f && lowest >= 0f);
+    }
+}
 Check("engine sounds go from 0 to 7", Motion.EngineStep(0f, 15f) == 0 && Motion.EngineStep(15f, 15f) == 7 && Motion.EngineStep(-50f, 0f) == 7);
 
 // ----- The game files -----
