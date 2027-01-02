@@ -14,7 +14,8 @@ you are on the campaign map. Equip both, then **hold attack** to fire and let go
 - It counts as a crossbow: same skill, same animations. Ordinary bolts work as ammo too.
 - Companions can carry one. Each of their shots becomes a 12-bullet burst.
 - Not sold in shops. **Options > Mod Options > Minigun** has a button for more, plus bullets per second,
-  damage, spread, spin-up time, unlimited ammo and sparks.
+  damage, spread, spin-up time, unlimited ammo, sparks, and a slower
+  mode to use if the gun is invisible.
 
 ## Requirements
 Mount & Blade II: Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx and Mod Configuration Menu v5.

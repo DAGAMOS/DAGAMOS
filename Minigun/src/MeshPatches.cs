@@ -69,9 +69,7 @@ namespace Minigun
         {
             foreach (Func<Shape[]> model in new Func<Shape[]>[] { Models.Gun, Models.AmmoBox, Models.Round, Models.Tracer })
             {
-                MetaMesh original = Original(model);
-                original.PreloadForRendering();
-                original.PreloadShaders(false, false);
+                Original(model);
             }
         }
 
@@ -79,25 +77,26 @@ namespace Minigun
 
         private static MetaMesh Original(Func<Shape[]> model)
         {
-            if (!Built.TryGetValue(model, out MetaMesh original) || !original.IsValid)
+            // The game can throw away a model's contents between battles. An empty one is invisible, so build it again.
+            if (!Built.TryGetValue(model, out MetaMesh original) || !original.IsValid || !original.HasVertexBufferOrEditDataOrPackageItem())
             {
                 var time = Stopwatch.StartNew();
                 original = Built[model] = Build(model());
-                Debug.Print($"[Minigun] built model {model.Method.Name} in {time.ElapsedMilliseconds} ms");
+                long ms = time.ElapsedMilliseconds;
+                Debug.Print($"[Minigun] built model {model.Method.Name} in {ms} ms. Original: {Describe(original)}. Copy: {Describe(original.CreateCopy())}");
             }
             return original;
         }
 
-        private static MetaMesh Copy(MetaMesh original)
+        private static string Describe(MetaMesh model)
         {
-            MetaMesh copy = original.CreateCopy();
-            for (int i = 0; i < original.MeshCount; i++) // make sure the color and position of each part come along
+            long faces = 0;
+            for (int i = 0; i < model.MeshCount; i++)
             {
-                Mesh from = original.GetMeshAtIndex(i), to = copy.GetMeshAtIndex(i);
-                to.Color = from.Color;
-                to.SetLocalFrame(from.GetLocalFrame());
+                faces += model.GetMeshAtIndex(i).GetFaceCount();
             }
-            return copy;
+            BoundingBox box = model.GetBoundingBox();
+            return $"{model.MeshCount} parts, {faces} triangles, has data {model.HasVertexBufferOrEditDataOrPackageItem()}, from {box.min} to {box.max}";
         }
 
         // True if our model was built. If not, the game carries on and shows its own stand-in model.
@@ -105,7 +104,7 @@ namespace Minigun
         {
             try
             {
-                result = Copy(Original(model));
+                result = Settings.Instance?.FreshModels == true ? Build(model()) : Original(model).CreateCopy();
                 return true;
             }
             catch (Exception e)
@@ -152,8 +151,6 @@ namespace Minigun
                 }
                 whole.AddMesh(mesh);
             }
-            // Once it's on the graphics card, free the editable version. The game does this for smithed weapons too.
-            whole.SetEditDataPolicy(EditDataPolicy.KeepUntilFirstRender);
             return whole;
         }
 

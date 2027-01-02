@@ -47,5 +47,10 @@ namespace Minigun
             HintText = "Sparks at the barrel tips while firing.")]
         [SettingPropertyGroup("Minigun", GroupOrder = 0)]
         public bool Sparks { get; set; } = true;
+
+        [SettingPropertyBool("Fix invisible gun (slower)", Order = 7, RequireRestart = false,
+            HintText = "Turn this on only if the gun or its bullets are invisible, then start a new battle. Can cause lag.")]
+        [SettingPropertyGroup("Minigun", GroupOrder = 0)]
+        public bool FreshModels { get; set; } = false;
     }
 }
