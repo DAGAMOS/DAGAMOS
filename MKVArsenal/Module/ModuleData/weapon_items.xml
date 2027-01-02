@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mesh names below are normal game models. The mod swaps in its own 3D model when the game asks
+  for them (src/MeshPatches.cs). If that ever fails, you see a crossbow and bolts instead of a crash.
+-->
+<Items>
+  <!-- The gun. To the game it is a crossbow that holds 20 shots, so it uses the Crossbow skill and animations. -->
+  <Item id="dagamos_minigun" name="{=!}Minigun" body_name="bo_cross_bow_heavy" mesh="crossbow_f"
+        weight="12.0" appearance="1" difficulty="0" value="50000" is_merchandise="false"
+        Type="Crossbow" AmmoOffset="0.0, 0.02131, 0.22975"
+        item_holsters="crossbow_back:bow_hip:mace_right_hip:bow_hip_2" holster_position_shift="0.02,0,-0.4">
+    <ItemComponent>
+      <Weapon weapon_class="Crossbow" ammo_class="Bolt" ammo_limit="20" thrust_speed="95" speed_rating="95"
+              missile_speed="200" weapon_length="100" accuracy="95" thrust_damage="40" thrust_damage_type="Pierce"
+              item_usage="crossbow" reload_phase_count="2" physics_material="metal_weapon" center_of_mass="0,0,0.4">
+        <WeaponFlags RangedWeapon="true" HasString="true" NotUsableWithOneHand="true" TwoHandIdleOnMount="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags />
+  </Item>
+
+  <!-- The ammo drum you wear.
+       MultiplePenetration: goes through up to 3 people and can hit a 4th. BonusAgainstShield: double damage to shields.
+       Shields stop bullets until they break. -->
+  <Item id="dagamos_minigun_ammo" name="{=!}Minigun Ammo Drum" body_name="bo_capsule_arrow" holster_body_name="bo_axe_short"
+        mesh="bolt_bl_a" holster_mesh="bolt_bl_a_quiver" flying_mesh="bolt_bl_flying" holster_mesh_with_weapon="bolt_bl_a_quiver"
+        weight="0.01" appearance="1" value="2000" is_merchandise="false" Type="Bolts"
+        item_holsters="quiver_bolts:quiver_bolts_2:quiver_back_middle:quiver_back_top">
+    <ItemComponent>
+      <Weapon weapon_class="Bolt" stack_amount="1000" thrust_speed="0" thrust_damage="0" thrust_damage_type="Pierce"
+              speed_rating="0" missile_speed="10" weapon_length="20" item_usage=""
+              passby_sound_code="event:/mission/combat/missile/passby" rotation="180, 0, 0" physics_material="missile"
+              sticking_position="0,-0.2,0" sticking_rotation="90,0,0" center_of_mass="0,0,-0.1">
+        <WeaponFlags Consumable="true" AmmoBreaksOnBounceBack="true" MultiplePenetration="true" BonusAgainstShield="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags ForceAttachOffHandPrimaryItemBone="true" />
+  </Item>
+
+  <!-- One bullet of the rapid-fire stream. You never own this; the mod fires it. thrust_damage is the damage per bullet.
+       It still needs item_holsters: the game crashes on a flying weapon without them. -->
+  <Item id="dagamos_minigun_bullet" name="{=!}Minigun Bullet" body_name="bo_capsule_arrow" holster_body_name="bo_axe_short"
+        mesh="bolt_bl_a" holster_mesh="bolt_bl_a_quiver" flying_mesh="bolt_bl_flying" holster_mesh_with_weapon="bolt_bl_a_quiver"
+        weight="0.01" appearance="1" value="1" is_merchandise="false" Type="Bolts"
+        item_holsters="quiver_bolts:quiver_bolts_2:quiver_back_middle:quiver_back_top">
+    <ItemComponent>
+      <Weapon weapon_class="Bolt" stack_amount="1" thrust_speed="0" thrust_damage="40" thrust_damage_type="Pierce"
+              speed_rating="0" missile_speed="10" weapon_length="20" item_usage=""
+              passby_sound_code="event:/mission/combat/missile/passby" rotation="180, 0, 0" physics_material="missile"
+              sticking_position="0,-0.2,0" sticking_rotation="90,0,0" center_of_mass="0,0,-0.1">
+        <WeaponFlags Consumable="true" AmmoBreaksOnBounceBack="true" MultiplePenetration="true" BonusAgainstShield="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags />
+  </Item>
+
+  <!-- The breaching hammer: one-handed while you hold a shield, two-handed without one. The three Weapon entries copy how the
+       game sets up its bastard axes. The stats the game works out for weapons like this are too weak for a hammer, because it
+       doesn't know the head is the heavy end; src/GearStats.cs corrects them. -->
+  <Item id="dagamos_breaching_hammer" name="{=!}Tactical Breaching Hammer" body_name="bo_mace_a" recalculate_body="true" mesh="mace_head_1"
+        weight="4.5" appearance="1" difficulty="0" value="20000" is_merchandise="false" Type="OneHandedWeapon"
+        item_holsters="axe_back:axe_back_2:axe_back_3:axe_back_4" holster_position_shift="0,0,-0.45">
+    <ItemComponent>
+      <Weapon weapon_class="Mace" weapon_balance="50" thrust_speed="80" speed_rating="80" weapon_length="74" swing_damage="75"
+              swing_damage_type="Blunt" item_usage="onehanded_rshield_axe" physics_material="metal_weapon" modifier_group="mace">
+        <WeaponFlags MeleeWeapon="true" BonusAgainstShield="true" CanKnockDown="true" />
+      </Weapon>
+    </ItemComponent>
+    <ItemComponent>
+      <Weapon weapon_class="TwoHandedMace" weapon_balance="50" thrust_speed="78" speed_rating="82" weapon_length="74" swing_damage="120"
+              swing_damage_type="Blunt" item_usage="twohanded_axe" physics_material="metal_weapon" modifier_group="mace">
+        <WeaponFlags MeleeWeapon="true" NotUsableWithOneHand="true" TwoHandIdleOnMount="true" BonusAgainstShield="true"
+                     CanKnockDown="true" CanCrushThrough="true" />
+      </Weapon>
+    </ItemComponent>
+    <ItemComponent>
+      <Weapon weapon_class="Mace" weapon_balance="50" thrust_speed="80" speed_rating="80" weapon_length="74" swing_damage="75"
+              swing_damage_type="Blunt" item_usage="onehanded_axe" physics_material="metal_weapon" modifier_group="mace">
+        <WeaponFlags MeleeWeapon="true" BonusAgainstShield="true" CanKnockDown="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags />
+  </Item>
+
+  <!-- The ballistic shield. It borrows the pavise's invisible shapes, so our model is built to the same size. -->
+  <Item id="dagamos_ballistic_shield" name="{=!}Heavy Ballistic Shield" body_name="bo_cap_kite_shield_e" shield_body_name="bo_kite_shield_e"
+        recalculate_body="false" mesh="kite_shield_e" weight="9.0" appearance="1" difficulty="0" value="20000" is_merchandise="false"
+        Type="Shield" item_holsters="shield:shield_2:shield_3:shield_4" has_lower_holster_priority="true" holster_position_shift="-0.1,-0.1,-0.025">
+    <ItemComponent>
+      <Weapon weapon_class="LargeShield" body_armor="20" thrust_speed="84" thrust_damage_type="Blunt" speed_rating="84" item_usage="shield"
+              position="0.0, 0.00, 0.00" rotation="0.0,10.0,40.00" physics_material="metal_shield" weapon_length="118"
+              center_of_mass="0.0,0.1,0.1" hit_points="1500" modifier_group="shield">
+        <WeaponFlags CanBlockRanged="true" HasHitPoints="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags HeldInOffHand="true" ForceAttachOffHandSecondaryItemBone="true" />
+  </Item>
+
+  <!-- Tomahawks: a stack of 6 to throw. The game's weapon-mode key switches to swinging one. The two Weapon entries copy how
+       the game sets up its throwing axes. -->
+  <Item id="dagamos_tomahawk" name="{=!}Tactical Tomahawk" body_name="bo_mace_a" holster_body_name="bo_axe_short" recalculate_body="true" mesh="mace_head_1"
+        weight="0.7" appearance="1" difficulty="0" value="5000" is_merchandise="false" Type="Thrown"
+        item_holsters="throwing_axe:throwing_axe_2:axe_right_hip_2:axe_back" holster_position_shift="0,0,0.05">
+    <ItemComponent>
+      <Weapon weapon_class="ThrowingAxe" ammo_class="ThrowingAxe" stack_amount="6" accuracy="93" missile_speed="38" thrust_speed="95" speed_rating="95"
+              weapon_length="30" thrust_damage="95" thrust_damage_type="Cut" item_usage="throwing_axe" rotation_speed="0, 18, 0"
+              passby_sound_code="event:/mission/combat/throwing/passby" physics_material="metal_weapon" modifier_group="axe_throwing">
+        <WeaponFlags RangedWeapon="true" Consumable="true" AmmoSticksWhenShot="true" UseHandAsThrowBase="true" AutoReload="true" UnloadWhenSheathed="true" />
+      </Weapon>
+    </ItemComponent>
+    <ItemComponent>
+      <Weapon weapon_class="OneHandedAxe" weapon_balance="80" thrust_speed="100" speed_rating="104" weapon_length="30" stack_amount="1" swing_damage="60"
+              swing_damage_type="Cut" item_usage="onehanded_shield_axe" physics_material="metal_weapon" modifier_group="axe_throwing">
+        <WeaponFlags MeleeWeapon="true" BonusAgainstShield="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags />
+  </Item>
+
+  <!-- The breaching sword. Worn in its own sheath (holster_mesh: the empty sheath, holster_mesh_with_weapon: with the sword in it). -->
+  <Item id="dagamos_breaching_sword" name="{=!}Tactical Breaching Sword" body_name="bo_mace_a" holster_body_name="bo_axe_short" recalculate_body="true" mesh="mace_head_1"
+        holster_mesh="mace_head_1" holster_mesh_with_weapon="mace_head_1" weight="1.8" appearance="1" difficulty="0" value="20000" is_merchandise="false"
+        Type="OneHandedWeapon" item_holsters="sword_left_hip_3:sword_left_hip:sword_left_hip_2:sword_back" holster_position_shift="0,0,-0.1">
+    <ItemComponent>
+      <Weapon weapon_class="OneHandedSword" weapon_balance="70" thrust_speed="94" speed_rating="95" weapon_length="101" swing_damage="95" swing_damage_type="Cut"
+              thrust_damage="45" thrust_damage_type="Pierce" item_usage="onehanded_block_shield_swing_thrust" physics_material="metal_weapon" modifier_group="sword">
+        <WeaponFlags MeleeWeapon="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags />
+  </Item>
+
+  <!-- The combat knife. Civilian: you may wear it in towns. The weapon-mode key turns it around in your hand, like the game's daggers. -->
+  <Item id="dagamos_combat_knife" name="{=!}Military Combat Knife" body_name="bo_mace_a" holster_body_name="bo_axe_short" recalculate_body="true" mesh="mace_head_1"
+        holster_mesh="mace_head_1" holster_mesh_with_weapon="mace_head_1" weight="0.5" appearance="1" difficulty="0" value="5000" is_merchandise="false"
+        Type="OneHandedWeapon" item_holsters="sword_left_hip_3:sword_left_hip_2:sword_left_hip:sword_back" holster_position_shift="0,0,-0.1">
+    <ItemComponent>
+      <Weapon weapon_class="Dagger" weapon_balance="100" thrust_speed="112" speed_rating="125" weapon_length="36" swing_damage="45" swing_damage_type="Cut"
+              thrust_damage="55" thrust_damage_type="Pierce" item_usage="onehanded_block_shield_swing_thrust_dagger" physics_material="metal_weapon" modifier_group="sword">
+        <WeaponFlags MeleeWeapon="true" />
+      </Weapon>
+    </ItemComponent>
+    <ItemComponent>
+      <Weapon weapon_class="Dagger" weapon_balance="100" thrust_speed="112" speed_rating="125" weapon_length="36" swing_damage="45" swing_damage_type="Cut"
+              thrust_damage="55" thrust_damage_type="Pierce" item_usage="onehanded_shield_dagger" physics_material="metal_weapon" modifier_group="sword">
+        <WeaponFlags MeleeWeapon="true" HeldBackwards="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags Civilian="true" />
+  </Item>
+
+  <!-- The pistol: to the game it is a small crossbow with 17 shots, one per click. Civilian. -->
+  <Item id="dagamos_pistol" name="{=!}Tactical Combat Pistol" body_name="bo_axe_short" mesh="crossbow_f" weight="1.0" appearance="1" difficulty="0" value="20000"
+        is_merchandise="false" Type="Crossbow" AmmoOffset="0.0, 0.1, 0.1" item_holsters="dagger_right_hip:mace_right_hip:dagger_left_hip:bow_hip">
+    <ItemComponent>
+      <Weapon weapon_class="Crossbow" ammo_class="Bolt" ammo_limit="17" thrust_speed="110" speed_rating="110" missile_speed="180" weapon_length="25"
+              accuracy="97" thrust_damage="65" thrust_damage_type="Pierce" item_usage="crossbow_fast" reload_phase_count="2" physics_material="metal_weapon">
+        <WeaponFlags RangedWeapon="true" HasString="true" NotUsableWithOneHand="true" TwoHandIdleOnMount="true" CanBeUsedWhileCrouched="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags Civilian="true" />
+  </Item>
+
+  <!-- A pouch of 10 magazines. Rounds go through people and wear shields down, like the minigun's. Civilian. -->
+  <Item id="dagamos_pistol_ammo" name="{=!}Pistol Magazines" body_name="bo_capsule_arrow" holster_body_name="bo_axe_short"
+        mesh="bolt_bl_a" holster_mesh="bolt_bl_a_quiver" flying_mesh="bolt_bl_flying" holster_mesh_with_weapon="bolt_bl_a_quiver"
+        weight="0.01" appearance="1" value="1000" is_merchandise="false" Type="Bolts"
+        item_holsters="quiver_bolts:quiver_bolts_2:quiver_back_middle:quiver_back_top">
+    <ItemComponent>
+      <Weapon weapon_class="Bolt" stack_amount="170" thrust_speed="0" thrust_damage="0" thrust_damage_type="Pierce"
+              speed_rating="0" missile_speed="10" weapon_length="20" item_usage=""
+              passby_sound_code="event:/mission/combat/missile/passby" rotation="180, 0, 0" physics_material="missile"
+              sticking_position="0,-0.2,0" sticking_rotation="90,0,0" center_of_mass="0,0,-0.1">
+        <WeaponFlags Consumable="true" AmmoBreaksOnBounceBack="true" MultiplePenetration="true" BonusAgainstShield="true" />
+      </Weapon>
+    </ItemComponent>
+    <Flags Civilian="true" ForceAttachOffHandPrimaryItemBone="true" />
+  </Item>
+
+  <!-- The MK-IV standard. It is set up like the game's own level 3 banners. This effect alone gives foot troops +30% speed;
+       BannerBonus.cs replaces it with a wider one that also covers horses and reloading. -->
+  <Item id="dagamos_mkiv_banner" name="{=!}MK-IV Standard" mesh="battania_tier_3_banner" body_name="bo_mace_a" recalculate_body="true"
+        culture="Culture.neutral_culture" weight="0.2" value="5000" is_merchandise="false" Type="Banner" item_holsters="abdomen_left">
+    <ItemComponent>
+      <Banner banner_level="3" weapon_class="Banner" effect="IncreasedTroopMovementSpeed" weapon_balance="100" thrust_speed="78" speed_rating="97"
+              missile_speed="0" weapon_length="150" swing_damage="6" swing_damage_type="Blunt" item_usage="banner" physics_material="metal_weapon"
+              position="0.0, 0.0, -0.945" />
+    </ItemComponent>
+    <Flags DropOnWeaponChange="true" ForceAttachOffHandPrimaryItemBone="true" HeldInOffHand="true" HasToBeHeldUp="true" CanBePickedUpFromCorpse="false" />
+  </Item>
+</Items>
