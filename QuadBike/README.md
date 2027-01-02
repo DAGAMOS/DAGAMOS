@@ -7,6 +7,7 @@ and villages.
 ![The model](preview.png)
 
 - Get on and off, steer, and fight from it exactly like a horse. You can run people over too.
+- Hold the back key to brake hard. The settings page has a slider for how hard.
 - The wheels roll and steer, and the quad tilts with the ground under each wheel.
 - The engine starts when you get on and revs with your speed. Driving fast throws up dust.
 - Riders hold the handlebars while their weapons are put away.
@@ -31,6 +32,7 @@ the mod draws a quad in its place and moves the wheels to match. That is why it 
 - `src/QuadBehavior.cs`: keeps track of every quad in a battle.
 - `src/Bike.cs`: one quad: follows the horse, places the wheels on the ground, puts hands on the handlebars, wreck.
 - `src/Motion.cs`: how far the wheels roll and steer.
+- `src/Brakes.cs`: stops the quad quickly when you pull back.
 - `src/EngineSound.cs`: plays the engine.
 - `src/ModelFile.cs`, `src/Models.cs`, `src/Paint.cs`: load the 3D model and choose its colors.
 - `src/GiveBehavior.cs`: puts the quad in your inventory.

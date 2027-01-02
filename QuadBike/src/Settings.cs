@@ -32,6 +32,11 @@ namespace QuadBike
         [SettingPropertyGroup("Quad Bike", GroupOrder = 0)]
         public float SeatHeight { get; set; } = 0f;
 
+        [SettingPropertyFloatingInteger("Brakes", 4f, 25f, "0", Order = 2, RequireRestart = false,
+            HintText = "How hard the quad brakes while you hold the back key. Higher stops sooner.")]
+        [SettingPropertyGroup("Quad Bike", GroupOrder = 0)]
+        public float BrakeStrength { get; set; } = 14f;
+
         [SettingPropertyBool("Attach to the mount", Order = 5, RequireRestart = false,
             HintText = "Ties the quad to its hidden horse, so that it can't shake or lag behind. Turn this off if the quad disappears. Shows from the next battle.")]
         [SettingPropertyGroup("Quad Bike", GroupOrder = 0)]

@@ -21,6 +21,7 @@ namespace QuadBike
         private readonly Scene _scene;
         private readonly Motion _motion = new Motion();
         private readonly EngineSound _engine;
+        private readonly Brakes _brakes = new Brakes();
         // The parts: body, handlebars, then the wheels front left, front right, rear left, rear right.
         private static readonly int[] Groups = { ModelFile.Body, ModelFile.Steering, ModelFile.Wheel, ModelFile.Wheel, ModelFile.Wheel, ModelFile.Wheel };
         private readonly GameEntity[] _parts = new GameEntity[6];
@@ -302,6 +303,7 @@ namespace QuadBike
                 return;
             }
             Wrecked = true;
+            _brakes.Release();
             LetGo();
             _engine.Stop();
             Detach(); // the horse will be taken away, the wreck stays
@@ -329,12 +331,21 @@ namespace QuadBike
                 return;
             }
             Gone = true;
+            _brakes.Release();
             LetGo();
             _engine.Stop();
             RemoveParts();
         }
 
         public void Silence() => _engine.Stop();
+
+        public void Brake(float dt, float strength)
+        {
+            if (!Gone && !Wrecked && Mount.IsActive())
+            {
+                _brakes.Update(dt, Mount, strength);
+            }
+        }
 
         // ----- Small geometry helpers -----
 

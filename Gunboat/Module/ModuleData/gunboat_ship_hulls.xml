@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The boat as you own it: crew, health, price, speed on the campaign map. skeletal_crew_capacity="1": one person can sail it. -->
+<ShipHulls>
+  <ShipHull id="dagamos_gunboat" name="Armored Gunboat MK-V"
+            description="A small armored boat with an engine and two cannons. One person can take it out alone. There is room for a few more on the aft deck."
+            mission_ship="dagamos_gunboat" skeletal_crew_capacity="1" main_deck_crew_capacity="9" total_crew_capacity="40"
+            max_hitpoints="9000" max_fire_hitpoints="9000" max_sail_hitpoints="2000" ship_type="light" has_hold="false" base_speed="7"
+            default_group="Infantry" can_navigate_shallow_water="true" can_equip_figurehead="false" production_build_weight="0" value="40000"
+            sea_worthiness="80" inventory_capacity="2500" map_visual_scale="0.072" floating_force_multiplier="1.0">
+    <AvailableSlots>
+      <ShipSlot id="oars" tag_id="oars" />
+      <ShipSlot id="sail" tag_id="sail" />
+    </AvailableSlots>
+  </ShipHull>
+</ShipHulls>

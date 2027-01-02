@@ -74,6 +74,21 @@ var jump = new Motion();
 jump.Update(0.02f, 0f, 1f, 1f);
 jump.Update(0.02f, 300f, 2f, 1f);
 Check("being moved across the map doesn't spin the wheels", jump.Speed == 0f && jump.Roll == 0f);
+foreach (int fps in new[] { 30, 144 })
+{
+    // A game that ignores the allowed speed, and one that follows it: both must stop, and never roll backward.
+    foreach (bool obeys in new[] { false, true })
+    {
+        float speed = 20f, allowed = 20f, time = 0f, lowest = 20f;
+        for (; speed > 0.4f && time < 9f; time += 1f / fps)
+        {
+            allowed = Motion.BrakeTo(speed, allowed, 14f, 1f / fps);
+            speed = obeys ? Math.Min(speed, allowed) : speed - Motion.BrakePush(speed, allowed) / fps;
+            lowest = Math.Min(lowest, speed);
+        }
+        Check($"{fps} fps: brakes from 20 m/s in {time:0.0} s", time < 5f && lowest >= 0f);
+    }
+}
 Check("engine sounds go from 0 to 7", Motion.EngineStep(0f, 15f) == 0 && Motion.EngineStep(15f, 15f) == 7 && Motion.EngineStep(-50f, 0f) == 7);
 
 // ----- The game files -----

@@ -54,6 +54,13 @@ namespace QuadBike
 
         public static float Clamp(float value, float limit) => Math.Max(-limit, Math.Min(limit, value));
 
+        // Braking: the speed that is still allowed, one frame later. strength is in meters per second, per second.
+        public static float BrakeTo(float speed, float allowed, float strength, float dt) =>
+            Math.Max(0.3f, Math.Min(speed, allowed) - strength * dt);
+
+        // How hard to push back when the quad is faster than allowed. Never more than its own speed, so that it can't be thrown backward.
+        public static float BrakePush(float speed, float allowed) => Math.Max(0f, Math.Min((speed - allowed) * 20f, speed));
+
         // Which of the eight engine sounds fits a speed.
         public static int EngineStep(float speed, float topSpeed) =>
             Math.Max(0, Math.Min(7, (int)Math.Round(7f * Math.Sqrt(Math.Abs(speed) / Math.Max(topSpeed, 1f)))));
