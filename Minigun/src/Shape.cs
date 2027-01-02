@@ -20,6 +20,7 @@ namespace Minigun
         public readonly List<Corner> Corners = new List<Corner>(); // every 3 corners form one triangle
         public uint Color = 0xFFFFFFFF;                            // color of the whole shape
         public bool Glows;                                         // made of light instead of metal
+        public bool Rough;                                         // dull instead of polished
 
         private const float TexturesPerMeter = 2f;
 
@@ -88,6 +89,59 @@ namespace Minigun
             Face(x0, y0, z0, x1 - x0, 0, 0, 0, 0, z1 - z0);
             Face(x0, y0, z1, x1 - x0, 0, 0, 0, y1 - y0, 0);
             Face(x0, y0, z0, 0, y1 - y0, 0, x1 - x0, 0, 0);
+            return this;
+        }
+
+        // A smooth, bent part, like clay pulled along a curve. It stays on the middle plane of the gun (X = 0).
+        // The path is groups of four numbers: Y, Z, half its width (along X), half its thickness.
+        public Shape Sweep(int sides, params float[] path)
+        {
+            const int Steps = 5; // extra points between the given ones, so bends look round
+            int count = path.Length / 4, rings = (count - 1) * Steps + 1;
+            float At4(int i, int k) => path[Math.Max(0, Math.Min(count - 1, i)) * 4 + k];
+            float Smooth(int ring, int k) // a curve that passes through every given point (Catmull-Rom)
+            {
+                int i = Math.Min(ring / Steps, count - 2);
+                float t = (ring - i * Steps) / (float)Steps;
+                float a = At4(i - 1, k), b = At4(i, k), c = At4(i + 1, k), d = At4(i + 2, k);
+                return 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+            }
+
+            var points = new Corner[rings, sides + 1];
+            var ends = new Corner[2, sides + 1];
+            float along = 0;
+            for (int r = 0; r < rings; r++)
+            {
+                int before = Math.Max(0, r - 1), after = Math.Min(rings - 1, r + 1);
+                float y = Smooth(r, 0), z = Smooth(r, 1), wide = Smooth(r, 2), thick = Smooth(r, 3);
+                float[] t = Unit(0, Smooth(after, 0) - Smooth(before, 0), Smooth(after, 1) - Smooth(before, 1));
+                along += r == 0 ? 0 : (float)Math.Sqrt(Math.Pow(y - Smooth(r - 1, 0), 2) + Math.Pow(z - Smooth(r - 1, 1), 2));
+                for (int i = 0; i <= sides; i++)
+                {
+                    double a = 2 * Math.PI * i / sides;
+                    float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
+                    float[] n = Unit(c / wide, s / thick * t[2], -s / thick * t[1]);
+                    points[r, i] = Make(wide * c, y + thick * s * t[2], z - thick * s * t[1], n[0], n[1], n[2], (float)a * (wide + thick) / 2, along);
+                    if (r == 0 || r == rings - 1)
+                    {
+                        float way = r == 0 ? -1 : 1;
+                        ends[r == 0 ? 0 : 1, i] = Make(wide * c, y + thick * s * t[2], z - thick * s * t[1], 0, way * t[1], way * t[2], wide * c, thick * s);
+                    }
+                }
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                for (int r = 0; r + 1 < rings; r++)
+                {
+                    Triangle(points[r, i], points[r, i + 1], points[r + 1, i + 1]);
+                    Triangle(points[r, i], points[r + 1, i + 1], points[r + 1, i]);
+                }
+                if (i > 0 && i < sides - 1)
+                {
+                    Triangle(ends[0, 0], ends[0, i + 1], ends[0, i]);
+                    Triangle(ends[1, 0], ends[1, i], ends[1, i + 1]);
+                }
+            }
             return this;
         }
 

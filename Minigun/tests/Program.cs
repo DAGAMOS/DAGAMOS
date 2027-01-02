@@ -41,7 +41,7 @@ foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.Am
     Check($"{name}: all {count} triangles face outward ({wrong} wrong)", wrong == 0);
     if (args.Length > 0)
         File.WriteAllLines(Path.Combine(args[0], name + ".txt"), shapes.SelectMany((s, k) => s.Corners.Select(c =>
-            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k >= Models.FirstSpinning ? Models.BarrelAxisY : 0)} {c.Z} {s.Color}"))));
+            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k >= Models.FirstSpinning ? Models.BarrelAxisY : 0)} {c.Z} {s.Color} {c.NX} {c.NY} {c.NZ} {(s.Rough ? 1 : 0)}"))));
 }
 // The game crashes on a weapon without holsters, even a bullet that is never worn. That broke autofire in v1.0.0.
 var items = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory, "minigun_items.xml")).Root!.Elements("Item").ToList();

@@ -12,7 +12,9 @@ namespace Minigun
     public static class MeshPatches
     {
         // These are the game's own metal materials. The first one that exists is used.
-        private static readonly string[] MaterialNames = { "siege_metal", "weapon_steel", "weapon_iron" };
+        // weapon_steel is the polished steel of smithed blades; crude_iron is duller.
+        private static readonly string[] SteelNames = { "weapon_steel", "weapon_iron", "siege_metal" };
+        private static readonly string[] RoughNames = { "crude_iron", "weapon_iron", "siege_metal" };
 
         // The game's material for colored light: it shines by itself and brightens whatever is behind it.
         private static readonly string[] GlowNames = { "vertex_color_add_mat", "vertex_color_mat" };
@@ -76,7 +78,7 @@ namespace Minigun
             MetaMesh whole = MetaMesh.CreateMetaMesh();
             for (int i = 0; i < shapes.Length; i++)
             {
-                Mesh mesh = Mesh.CreateMeshWithMaterial(FindMaterial(shapes[i].Glows ? GlowNames : MaterialNames));
+                Mesh mesh = Mesh.CreateMeshWithMaterial(FindMaterial(shapes[i].Glows ? GlowNames : shapes[i].Rough ? RoughNames : SteelNames));
                 UIntPtr handle = mesh.LockEditDataWrite();
                 try
                 {
