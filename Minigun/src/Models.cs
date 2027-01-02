@@ -2,85 +2,178 @@ using System;
 
 namespace Minigun
 {
-    // What the gun, the ammo box and the bullets look like, built from tubes and boxes.
+    // What the gun, the ammo drum and the bullets look like, built from round parts, boxes and bars.
     public static class Models
     {
-        public const float BarrelAxisY = 0.035f; // the barrels spin around this height
-        public const float MuzzleZ = 1.02f;      // how far the barrel tips are from your right hand
+        public const float BarrelAxisY = 0.05f; // the barrels spin around this height
+        public const float MuzzleZ = 1.02f;     // how far the barrel tips are from your right hand
 
-        private const uint Steel = 0xFF8A8D92, Dark = 0xFF45474B, Brass = 0xFFD9A441, Glow = 0xFFFFD070;
+        private const uint Steel = 0xFF92959A, Light = 0xFFA6A9AE, Dark = 0xFF3B3B3D, Black = 0xFF101011, Brass = 0xFFD9A441;
 
-        // The spinning part comes last, so BarrelsIndex is its place in the list.
-        public const int BarrelsIndex = 2;
+        // The spinning parts come last: everything from this place in the list on.
+        public const int FirstSpinning = 2;
 
-        public static Shape[] Gun() => new[] { Body(), Belt(), Barrels() };
+        public static Shape[] Gun() => new[] { Body(), Grips(), Barrels(), Bores() };
 
         private static Shape Body()
         {
-            var s = new Shape { Color = Dark };
-            float y = BarrelAxisY;
-            s.Tube(0, y, 0.02f, 0.30f, 0.058f, 0.058f, 16);          // motor housing
-            s.Tube(0, y, 0.30f, 0.36f, 0.064f, 0.050f, 16);          // collar the barrels come out of
-            s.Tube(0, y, -0.06f, 0.02f, 0.036f, 0.050f, 14);         // rear cap
-            s.Box(-0.018f, y - 0.035f, -0.30f, 0.018f, y + 0.01f, -0.05f); // stock
-            s.Box(-0.022f, y - 0.085f, -0.33f, 0.022f, y + 0.03f, -0.30f); // shoulder plate
-            s.Box(-0.014f, -0.11f, -0.02f, 0.014f, 0f, 0.025f);      // pistol grip
-            s.Box(-0.016f, -0.09f, 0.27f, 0.016f, -0.01f, 0.31f);    // front grip
-            s.Box(-0.010f, y + 0.055f, 0.06f, 0.010f, y + 0.085f, 0.085f); // carry handle, back post
-            s.Box(-0.010f, y + 0.055f, 0.235f, 0.010f, y + 0.085f, 0.26f); // carry handle, front post
-            s.Box(-0.012f, y + 0.085f, 0.05f, 0.012f, y + 0.105f, 0.27f);  // carry handle, bar
-            s.Box(0.050f, y - 0.045f, 0.09f, 0.085f, y + 0.035f, 0.21f);   // ammo feeder on the right
-            return s;
-        }
+            const float y = BarrelAxisY;
+            var s = new Shape { Color = Steel };
 
-        // A short ammo belt hanging from the feeder.
-        private static Shape Belt()
-        {
-            var s = new Shape { Color = Brass };
-            for (int i = 0; i < 7; i++)
+            // The round housing, back to front, with stepped rings like a turned steel part.
+            s.At(0, y, 0, 0, 0, 1, 0, 1, 0);
+            s.Lathe(28,
+                0.085f, 0, 0.085f, 0.058f, 0.100f, 0.066f, 0.118f, 0.066f, 0.118f, 0.076f, 0.140f, 0.080f,
+                0.330f, 0.080f, 0.335f, 0.088f, 0.455f, 0.088f, 0.465f, 0.082f, 0.465f, 0.076f,
+                0.490f, 0.076f, 0.500f, 0.070f, 0.500f, 0);
+            s.Home();
+
+            // Raised plate along the top, and its rivets.
+            s.Box(-0.030f, y + 0.070f, 0.165f, 0.030f, y + 0.086f, 0.315f);
+            for (int side = -1; side <= 1; side += 2)
             {
-                float y = BarrelAxisY - 0.055f - i * 0.018f;
-                float x = 0.072f + 0.012f * (float)Math.Sin(i * 0.5);
-                s.Tube(x, y, 0.105f, 0.165f, 0.0065f, 0.0065f, 6);
-                s.Tube(x, y, 0.165f, 0.190f, 0.0055f, 0.0015f, 6);
+                Rivet(s, side, y, 0.080f, 35, 0.155f);
+                Rivet(s, side, y, 0.080f, 35, 0.318f);
+                Rivet(s, side, y, 0.080f, -8, 0.155f);
+                Rivet(s, side, y, 0.080f, -8, 0.318f);
+
+                // Carry handle: a round hinge on each side and an arm that leans forward.
+                s.At(side * 0.082f, y + 0.035f, 0.395f, side, 0, 0, 0, 1, 0);
+                s.Lathe(16, 0f, 0, 0f, 0.022f, 0.014f, 0.022f, 0.018f, 0.018f, 0.018f, 0.011f, 0.024f, 0.009f, 0.024f, 0);
+                s.Bar(side * 0.093f, y + 0.035f, 0.395f, side * 0.068f, y + 0.158f, 0.440f, 0.010f, 0.022f);
+                s.At(side * 0.062f, y + 0.158f, 0.440f, side, 0, 0, 0, 1, 0);
+                s.Tube(0f, 0.014f, 0.017f, 14);
             }
+
+            // Rear frame: arms from the housing, above and below your hand, that hold the grip.
+            s.Home();
+            s.Bar(0, y + 0.050f, 0.120f, 0, y + 0.078f, 0.030f, 0.026f, 0.016f);
+            s.Bar(0, y + 0.078f, 0.036f, 0, y + 0.078f, -0.034f, 0.026f, 0.016f);
+            s.Bar(0, -0.075f, 0.030f, 0, -0.075f, -0.050f, 0.026f, 0.014f);
+            s.Bar(0, y - 0.045f, 0.125f, 0, -0.078f, 0.022f, 0.022f, 0.012f);
+
+            // The ammo drum hangs low on the left. A bracket and a latch hold it on.
+            s.At(DrumX, DrumY, DrumZ, 0, 0, 1, 0, 1, 0);
+            Drum(s, 0.105f, 0.066f);
+            s.Home();
+            s.Box(0.052f, y - 0.040f, 0.190f, 0.098f, y - 0.018f, 0.270f);
             return s;
         }
 
-        // Six barrels in a ring. Modeled around (0,0) so it can spin in place, then lifted to BarrelAxisY.
+        private const float DrumX = 0.080f, DrumY = BarrelAxisY - 0.098f, DrumZ = 0.230f;
+
+        // A ribbed drum lying along Z, centered on the current spot.
+        private static void Drum(Shape s, float half, float r)
+        {
+            float rim = r + 0.006f;
+            s.Lathe(24,
+                -half, 0, -half, r * 0.30f, -half - 0.006f, r * 0.32f, -half - 0.006f, r * 0.55f, -half, r * 0.58f, -half, r * 0.80f,
+                -half - 0.004f, r * 0.84f, -half - 0.004f, rim - 0.004f, -half, rim, -half + 0.022f, rim, -half + 0.022f, r,
+                -half * 0.40f, r, -half * 0.40f, rim - 0.002f, -half * 0.24f, rim - 0.002f, -half * 0.24f, r,
+                half * 0.24f, r, half * 0.24f, rim - 0.002f, half * 0.40f, rim - 0.002f, half * 0.40f, r,
+                half - 0.022f, r, half - 0.022f, rim, half, rim, half + 0.004f, rim - 0.004f, half + 0.004f, r * 0.84f,
+                half, r * 0.80f, half, r * 0.58f, half + 0.006f, r * 0.55f, half + 0.006f, r * 0.32f, half, r * 0.30f, half, 0);
+        }
+
+        private static void Rivet(Shape s, int side, float axisY, float r, float degreesUp, float z)
+        {
+            double a = degreesUp * Math.PI / 180;
+            float c = side * (float)Math.Cos(a), h = (float)Math.Sin(a);
+            s.At(c * (r - 0.001f), axisY + h * (r - 0.001f), z, c, h, 0, 0, 0, 1);
+            s.Lathe(8, 0f, 0.0065f, 0.003f, 0.0055f, 0.0045f, 0f);
+            s.Home();
+        }
+
+        // The dark parts: pistol grip, trigger, button, handle roller, and the strap on the drum.
+        private static Shape Grips()
+        {
+            const float y = BarrelAxisY;
+            var s = new Shape { Color = Dark };
+            // The grip leans back a little at the bottom, in three pieces to give it a curve.
+            s.Bar(0, y + 0.072f, 0.008f, 0, 0.040f, 0.000f, 0.030f, 0.036f);
+            s.Bar(0, 0.045f, 0.001f, 0, -0.020f, -0.008f, 0.032f, 0.034f);
+            s.Bar(0, -0.015f, -0.007f, 0, -0.072f, -0.024f, 0.032f, 0.038f);
+            s.Bar(0, 0.070f, 0.034f, 0, 0.040f, 0.026f, 0.010f, 0.010f);      // trigger
+            s.Box(-0.009f, y + 0.085f, -0.018f, 0.009f, y + 0.095f, 0.014f);  // button on top
+
+            s.At(-0.062f, y + 0.158f, 0.440f, 1, 0, 0, 0, 1, 0);              // roller you carry it by
+            s.Lathe(16, 0f, 0, 0f, 0.015f, 0.124f, 0.015f, 0.124f, 0);
+            s.Home();
+
+            float outside = DrumX + 0.066f;
+            s.Box(outside - 0.030f, DrumY + 0.046f, DrumZ - 0.013f, outside - 0.006f, DrumY + 0.085f, DrumZ + 0.013f); // strap
+            s.Box(outside - 0.012f, DrumY - 0.006f, DrumZ - 0.015f, outside + 0.010f, DrumY + 0.032f, DrumZ + 0.015f); // latch
+            return s;
+        }
+
+        // Six barrels, three clamp rings and the front plate. Modeled around (0,0) so it spins in place,
+        // then lifted to BarrelAxisY by the game code.
         private static Shape Barrels()
         {
-            var s = new Shape { Color = Steel };
+            var s = new Shape { Color = Light };
             for (int i = 0; i < 6; i++)
             {
-                double a = Math.PI / 3 * i;
-                float x = 0.030f * (float)Math.Cos(a), y = 0.030f * (float)Math.Sin(a);
-                s.Tube(x, y, 0.34f, MuzzleZ, 0.0105f, 0.0105f, 8);
+                Barrel(i, out float x, out float y);
+                s.At(x, y, 0, 0, 0, 1, 0, 1, 0);
+                s.Lathe(12, 0.495f, 0.0135f, 0.965f, 0.0135f);
+                // The tip: out past the front plate, then back into the hole.
+                s.Lathe(12, 0.995f, 0.0155f, MuzzleZ - 0.002f, 0.0155f, MuzzleZ, 0.0135f, MuzzleZ, 0.0085f, 0.995f, 0.0085f);
             }
-            s.Tube(0, 0, 0.34f, 0.97f, 0.012f, 0.012f, 8);    // center rod
-            s.Tube(0, 0, 0.58f, 0.605f, 0.046f, 0.046f, 16);  // clamp rings
-            s.Tube(0, 0, 0.93f, 0.965f, 0.046f, 0.046f, 16);
+            s.Home();
+            s.Lathe(28, 0.958f, 0, 0.958f, 0.060f, 0.962f, 0.065f, 0.998f, 0.065f, 1.004f, 0.060f, 1.004f, 0); // front plate
+            s.Lathe(28, 0.862f, 0, 0.862f, 0.061f, 0.884f, 0.061f, 0.884f, 0);                                 // thin ring
+            s.Lathe(28, 0.718f, 0, 0.718f, 0.060f, 0.722f, 0.064f, 0.756f, 0.064f, 0.760f, 0.060f, 0.760f, 0); // wide ring
+            s.Tube(0.495f, 0.960f, 0.016f, 10);                                                                // center rod
             return s;
         }
 
-        public static Shape[] AmmoBox()
+        // The black insides of the barrels and the hole in the middle of the front plate.
+        private static Shape Bores()
         {
-            var box = new Shape { Color = Dark };
-            box.Box(-0.06f, -0.10f, -0.12f, 0.06f, 0.10f, 0.10f);
-            box.Box(-0.065f, -0.105f, 0.10f, 0.065f, 0.105f, 0.12f); // lid
-            var rounds = new Shape { Color = Brass };
-            for (int i = 0; i < 5; i++)
+            var s = new Shape { Color = Black };
+            for (int i = 0; i < 6; i++)
             {
-                rounds.Tube(-0.04f + i * 0.02f, 0f, 0.12f, 0.155f, 0.0065f, 0.0065f, 6);
-                rounds.Tube(-0.04f + i * 0.02f, 0f, 0.155f, 0.175f, 0.0055f, 0.0015f, 6);
+                Barrel(i, out float x, out float y);
+                s.At(x, y, 0, 0, 0, 1, 0, 1, 0);
+                s.Lathe(12, 1.0120f, 0.0086f, 1.0120f, 0);
             }
-            return new[] { box, rounds };
+            s.Home();
+            s.Lathe(14, 1.0045f, 0.014f, 1.0055f, 0.013f, 1.0055f, 0);
+            return s;
         }
 
-        // A bright streak. Same at both ends, so it doesn't matter which end the game puts first.
-        public static Shape[] Bullet() => new[]
+        private static void Barrel(int i, out float x, out float y)
         {
-            new Shape { Color = Glow }.Box(-0.006f, -0.006f, -0.15f, 0.006f, 0.006f, 0.15f),
+            double a = Math.PI / 3 * i + Math.PI / 6;
+            x = 0.041f * (float)Math.Cos(a);
+            y = 0.041f * (float)Math.Sin(a);
+        }
+
+        // The spare drum you wear: same drum, with a handle and latch.
+        public static Shape[] AmmoBox()
+        {
+            var drum = new Shape { Color = Steel };
+            drum.At(0, 0, 0, 0, 1, 0, 0, 0, 1);
+            Drum(drum, 0.100f, 0.075f);
+            drum.Home();
+            drum.Box(-0.014f, -0.052f, 0.074f, 0.014f, -0.034f, 0.108f); // handle
+            drum.Box(-0.014f, 0.034f, 0.074f, 0.014f, 0.052f, 0.108f);
+            drum.Box(-0.012f, -0.052f, 0.104f, 0.012f, 0.052f, 0.116f);
+            var latch = new Shape { Color = Dark };
+            latch.Box(0.060f, -0.016f, -0.012f, 0.086f, 0.016f, 0.028f);
+            return new[] { drum, latch };
+        }
+
+        // One round, for when the game shows ammo in your hand.
+        public static Shape[] Round() => new[]
+        {
+            new Shape { Color = Brass }.Lathe(8, -0.03f, 0, -0.03f, 0.0065f, 0.012f, 0.0065f, 0.018f, 0.0045f, 0.034f, 0),
+        };
+
+        // A bullet in flight: a thin streak of hot light, with a soft orange glow around a near-white core.
+        public static Shape[] Tracer() => new[]
+        {
+            new Shape { Glows = true }.Streak(1.3f, 0.030f, 0xFF7A3208, 8).Streak(1.1f, 0.011f, 0xFFFFD890, 6),
         };
     }
 }

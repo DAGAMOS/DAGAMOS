@@ -14,6 +14,9 @@ namespace Minigun
         // These are the game's own metal materials. The first one that exists is used.
         private static readonly string[] MaterialNames = { "siege_metal", "weapon_steel", "weapon_iron" };
 
+        // The game's material for colored light: it shines by itself and brightens whatever is behind it.
+        private static readonly string[] GlowNames = { "vertex_color_add_mat", "vertex_color_mat" };
+
         public static void Apply(Harmony harmony)
         {
             Type items = typeof(ItemCollectionElementViewExtensions);
@@ -41,7 +44,7 @@ namespace Minigun
             {
                 case Ids.Gun: return !TryBuild(Models.Gun, ref __result);
                 case Ids.Ammo:
-                case Ids.Bullet: return !TryBuild(Models.Bullet, ref __result);
+                case Ids.Bullet: return !TryBuild(Models.Round, ref __result);
                 default: return true;
             }
         }
@@ -50,7 +53,7 @@ namespace Minigun
             __0?.StringId != Ids.Ammo || !TryBuild(Models.AmmoBox, ref __result);
 
         public static bool FlyingPrefix(ItemObject __0, ref MetaMesh __result) =>
-            (__0?.StringId != Ids.Ammo && __0?.StringId != Ids.Bullet) || !TryBuild(Models.Bullet, ref __result);
+            (__0?.StringId != Ids.Ammo && __0?.StringId != Ids.Bullet) || !TryBuild(Models.Tracer, ref __result);
 
         // True if our model was built. If not, the game carries on and shows its own stand-in model.
         private static bool TryBuild(Func<Shape[]> model, ref MetaMesh result)
@@ -70,11 +73,10 @@ namespace Minigun
         // Turns our list of triangles into a real game model.
         private static MetaMesh Build(Shape[] shapes)
         {
-            Material material = FindMaterial();
             MetaMesh whole = MetaMesh.CreateMetaMesh();
             for (int i = 0; i < shapes.Length; i++)
             {
-                Mesh mesh = Mesh.CreateMeshWithMaterial(material);
+                Mesh mesh = Mesh.CreateMeshWithMaterial(FindMaterial(shapes[i].Glows ? GlowNames : MaterialNames));
                 UIntPtr handle = mesh.LockEditDataWrite();
                 try
                 {
@@ -83,7 +85,10 @@ namespace Minigun
                     {
                         mesh.AddFace(Add(mesh, corners[c], handle), Add(mesh, corners[c + 1], handle), Add(mesh, corners[c + 2], handle), handle);
                     }
-                    mesh.ComputeTangents(); // lets the metal texture's bumps catch the light
+                    if (!shapes[i].Glows)
+                    {
+                        mesh.ComputeTangents(); // lets the metal texture's bumps catch the light
+                    }
                     mesh.UpdateBoundingBox();
                 }
                 finally
@@ -91,7 +96,7 @@ namespace Minigun
                     mesh.UnlockEditDataWrite(handle);
                 }
                 mesh.Color = shapes[i].Color;
-                if (shapes.Length > Models.BarrelsIndex && i == Models.BarrelsIndex)
+                if (shapes.Length > Models.FirstSpinning && i >= Models.FirstSpinning)
                 {
                     mesh.SetLocalFrame(BarrelFrame(0f));
                 }
@@ -109,11 +114,11 @@ namespace Minigun
         }
 
         private static int Add(Mesh mesh, Shape.Corner c, UIntPtr handle) =>
-            mesh.AddFaceCorner(new Vec3(c.X, c.Y, c.Z), new Vec3(c.NX, c.NY, c.NZ), new Vec2(c.U, c.V), 0xFFFFFFFF, handle);
+            mesh.AddFaceCorner(new Vec3(c.X, c.Y, c.Z), new Vec3(c.NX, c.NY, c.NZ), new Vec2(c.U, c.V), c.Tint, handle);
 
-        private static Material FindMaterial()
+        private static Material FindMaterial(string[] names)
         {
-            foreach (string name in MaterialNames)
+            foreach (string name in names)
             {
                 Material material = Material.GetFromResource(name);
                 if (material != null && material.IsValid)

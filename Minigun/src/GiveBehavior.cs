@@ -15,7 +15,7 @@ namespace Minigun
         public const string Bullet = "dagamos_minigun_bullet";
     }
 
-    // Puts one minigun and one ammo box in your inventory, once per campaign.
+    // Puts one minigun and one ammo drum in your inventory, once per campaign.
     public class GiveBehavior : CampaignBehaviorBase
     {
         private bool _given;
@@ -59,7 +59,7 @@ namespace Minigun
                 }
                 MobileParty.MainParty.ItemRoster.AddToCounts(gun, 1);
                 MobileParty.MainParty.ItemRoster.AddToCounts(ammo, 1);
-                Say("A minigun and an ammo box are in your inventory. Equip both, then hold attack to fire.", Colors.Green);
+                Say("A minigun and an ammo drum are in your inventory. Equip both, then hold attack to fire.", Colors.Green);
             }
             catch (Exception e)
             {

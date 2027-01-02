@@ -24,14 +24,8 @@ namespace Minigun
                 return; // Runs every time you return to the main menu.
             }
             _patched = true;
-            try
-            {
-                MeshPatches.Apply(new Harmony("dagamos.minigun"));
-            }
-            catch (Exception e)
-            {
-                Report("Minigun model", e);
-            }
+            var harmony = new Harmony("dagamos.minigun");
+            Try("Minigun model", () => MeshPatches.Apply(harmony));
         }
 
         protected override void OnGameStart(Game game, IGameStarter gameStarter)
@@ -48,6 +42,19 @@ namespace Minigun
         {
             base.OnMissionBehaviorInitialize(mission);
             mission.AddMissionBehavior(new MinigunBehavior());
+        }
+
+        // If one part breaks (after a game update, say), the rest keeps working.
+        private static void Try(string what, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Report(what, e);
+            }
         }
 
         // Full details go to the game's log; you see one short line per problem.

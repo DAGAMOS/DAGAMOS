@@ -257,9 +257,14 @@ namespace Minigun
                 return;
             }
             MetaMesh model = gun.GetMetaMesh(0);
-            if (model != null && model.MeshCount == Models.BarrelsIndex + 1)
+            if (model == null || model.MeshCount <= Models.FirstSpinning)
             {
-                model.GetMeshAtIndex(Models.BarrelsIndex).SetLocalFrame(MeshPatches.BarrelFrame(_angle));
+                return;
+            }
+            MatrixFrame frame = MeshPatches.BarrelFrame(_angle);
+            for (int i = Models.FirstSpinning; i < model.MeshCount; i++)
+            {
+                model.GetMeshAtIndex(i).SetLocalFrame(frame);
             }
         }
 

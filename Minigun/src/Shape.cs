@@ -6,7 +6,7 @@ namespace Minigun
     // A 3D model as plain numbers: a list of triangles. This file knows nothing about the game,
     // so the same model can be drawn by tests/ without starting Bannerlord.
     //
-    // Directions: Z points out of the barrel, Y is up, X is sideways. (0,0,0) is your right hand. Units are meters.
+    // Directions: Z points out of the barrel, Y is up, X is your left. (0,0,0) is your right hand. Units are meters.
     public class Shape
     {
         public struct Corner
@@ -14,32 +14,70 @@ namespace Minigun
             public float X, Y, Z;    // where it is
             public float NX, NY, NZ; // which way the surface faces, for lighting
             public float U, V;       // which spot of the metal texture goes here
+            public uint Tint;        // color of just this corner, as alpha-red-green-blue
         }
 
         public readonly List<Corner> Corners = new List<Corner>(); // every 3 corners form one triangle
-        public uint Color = 0xFFFFFFFF;                            // tint, as alpha-red-green-blue
+        public uint Color = 0xFFFFFFFF;                            // color of the whole shape
+        public bool Glows;                                         // made of light instead of metal
 
         private const float TexturesPerMeter = 2f;
 
-        // A cylinder along Z from z0 to z1, centered on (cx, cy), with flat caps. r0 and r1 let it taper.
-        public Shape Tube(float cx, float cy, float z0, float z1, float r0, float r1, int sides)
+        // Where new parts are placed: a starting point and three directions. Changed by At and Home.
+        private float[] _o = { 0, 0, 0 }, _x = { 1, 0, 0 }, _y = { 0, 1, 0 }, _z = { 0, 0, 1 };
+
+        public Shape Home() => At(0, 0, 0, 0, 0, 1, 0, 1, 0);
+
+        // Parts added after this are built at (x,y,z), with their own Z pointing along (zx,zy,zz)
+        // and their own Y as close as possible to (ux,uy,uz).
+        public Shape At(float x, float y, float z, float zx, float zy, float zz, float ux, float uy, float uz)
         {
-            float slope = (r0 - r1) / (z1 - z0);
-            float length = (float)Math.Sqrt(1f + slope * slope);
-            for (int i = 0; i < sides; i++)
+            _o = new[] { x, y, z };
+            _z = Unit(zx, zy, zz);
+            _x = Cross(new[] { ux, uy, uz }, _z);
+            _x = Unit(_x[0], _x[1], _x[2]);
+            _y = Cross(_z, _x);
+            return this;
+        }
+
+        // A round part, like on a lathe. The profile is pairs of (z, radius), followed from back to front.
+        // Going back again with a smaller radius makes a hole.
+        public Shape Lathe(int sides, params float[] profile)
+        {
+            for (int p = 0; p + 3 < profile.Length; p += 2)
             {
-                double a = 2 * Math.PI * i / sides, b = 2 * Math.PI * (i + 1) / sides;
-                float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a), cb = (float)Math.Cos(b), sb = (float)Math.Sin(b);
-                float ua = (float)a * r0 * TexturesPerMeter, ub = (float)b * r0 * TexturesPerMeter;
-                Corner a0 = Side(cx, cy, z0, r0, ca, sa, slope, length, ua), b0 = Side(cx, cy, z0, r0, cb, sb, slope, length, ub);
-                Corner a1 = Side(cx, cy, z1, r1, ca, sa, slope, length, ua), b1 = Side(cx, cy, z1, r1, cb, sb, slope, length, ub);
-                Triangle(a0, b0, b1);
-                Triangle(a0, b1, a1);
-                Triangle(Cap(cx, cy, z1, 0, 0, 0, 1), Cap(cx, cy, z1, r1, ca, sa, 1), Cap(cx, cy, z1, r1, cb, sb, 1));
-                Triangle(Cap(cx, cy, z0, 0, 0, 0, -1), Cap(cx, cy, z0, r0, cb, sb, -1), Cap(cx, cy, z0, r0, ca, sa, -1));
+                float z0 = profile[p], r0 = profile[p + 1], z1 = profile[p + 2], r1 = profile[p + 3];
+                float dz = z1 - z0, dr = r1 - r0, n = (float)Math.Sqrt(dz * dz + dr * dr);
+                if (n < 1e-6f)
+                {
+                    continue;
+                }
+                for (int i = 0; i < sides; i++)
+                {
+                    Corner Point(int side, float z, float r)
+                    {
+                        double a = 2 * Math.PI * side / sides;
+                        float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
+                        bool flat = Math.Abs(dz) < 1e-6f; // a flat end: lay the texture on like a sticker
+                        return Make(r * c, r * s, z, c * dz / n, s * dz / n, -dr / n,
+                            flat ? r * c : (float)a * Math.Max(r0, r1), flat ? r * s : z + r);
+                    }
+                    Corner a0 = Point(i, z0, r0), b0 = Point(i + 1, z0, r0), a1 = Point(i, z1, r1), b1 = Point(i + 1, z1, r1);
+                    if (r0 > 1e-6f)
+                    {
+                        Triangle(a0, b0, r1 > 1e-6f ? b1 : a1);
+                    }
+                    if (r1 > 1e-6f)
+                    {
+                        Triangle(a0, b1, a1);
+                    }
+                }
             }
             return this;
         }
+
+        // A solid cylinder along Z with flat ends.
+        public Shape Tube(float z0, float z1, float radius, int sides) => Lathe(sides, z0, 0, z0, radius, z1, radius, z1, 0);
 
         // A box given by two opposite corners.
         public Shape Box(float x0, float y0, float z0, float x1, float y1, float z1)
@@ -53,32 +91,66 @@ namespace Minigun
             return this;
         }
 
+        // A flat bar from one point to another: wide along X, thick the other way.
+        public Shape Bar(float x0, float y0, float z0, float x1, float y1, float z1, float wide, float thick)
+        {
+            float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, length = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            // "Up" for the bar is whatever is square to both the bar and X.
+            At(x0, y0, z0, dx, dy, dz, 0, dz, -dy);
+            Box(-wide / 2, -thick / 2, 0, wide / 2, thick / 2, length);
+            return Home();
+        }
+
+        // A streak of light along Z: brightest in the middle, fading to nothing at both ends and around the edge.
+        // It looks the same from both ends, so it doesn't matter which end the game puts first.
+        public Shape Streak(float halfLength, float radius, uint color, int sides)
+        {
+            for (int end = -1; end <= 1; end += 2)
+            {
+                for (int i = 0; i < sides; i++)
+                {
+                    double a = 2 * Math.PI * i / sides, b = 2 * Math.PI * (i + 1) / sides;
+                    Corner middleA = Make(radius * (float)Math.Cos(a), radius * (float)Math.Sin(a), 0, (float)Math.Cos(a), (float)Math.Sin(a), 0, 0, 0);
+                    Corner middleB = Make(radius * (float)Math.Cos(b), radius * (float)Math.Sin(b), 0, (float)Math.Cos(b), (float)Math.Sin(b), 0, 0, 0);
+                    Corner tip = Make(0, 0, end * halfLength, (float)Math.Cos((a + b) / 2), (float)Math.Sin((a + b) / 2), 0, 0, 0);
+                    middleA.Tint = middleB.Tint = color;
+                    tip.Tint = 0x00000000;
+                    if (end > 0)
+                    {
+                        Triangle(middleA, middleB, tip);
+                    }
+                    else
+                    {
+                        Triangle(middleB, middleA, tip);
+                    }
+                }
+            }
+            return this;
+        }
+
         // A flat rectangle: one corner plus two edges. It faces the direction of edge1 x edge2.
         private void Face(float x, float y, float z, float ax, float ay, float az, float bx, float by, float bz)
         {
-            float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-            float n = (float)Math.Sqrt(nx * nx + ny * ny + nz * nz);
-            float la = (float)Math.Sqrt(ax * ax + ay * ay + az * az) * TexturesPerMeter;
-            float lb = (float)Math.Sqrt(bx * bx + by * by + bz * bz) * TexturesPerMeter;
-            Corner At(float s, float t) => new Corner
-            {
-                X = x + ax * s + bx * t, Y = y + ay * s + by * t, Z = z + az * s + bz * t,
-                NX = nx / n, NY = ny / n, NZ = nz / n, U = la * s, V = lb * t,
-            };
-            Triangle(At(0, 0), At(1, 0), At(1, 1));
-            Triangle(At(0, 0), At(1, 1), At(0, 1));
+            float[] n = Cross(new[] { ax, ay, az }, new[] { bx, by, bz });
+            n = Unit(n[0], n[1], n[2]);
+            float la = (float)Math.Sqrt(ax * ax + ay * ay + az * az), lb = (float)Math.Sqrt(bx * bx + by * by + bz * bz);
+            Corner Point(float s, float t) => Make(x + ax * s + bx * t, y + ay * s + by * t, z + az * s + bz * t, n[0], n[1], n[2], la * s, lb * t);
+            Triangle(Point(0, 0), Point(1, 0), Point(1, 1));
+            Triangle(Point(0, 0), Point(1, 1), Point(0, 1));
         }
 
-        private static Corner Side(float cx, float cy, float z, float r, float cos, float sin, float slope, float length, float u) => new Corner
+        // Moves a point from the part's own directions to the model's.
+        private Corner Make(float x, float y, float z, float nx, float ny, float nz, float u, float v) => new Corner
         {
-            X = cx + r * cos, Y = cy + r * sin, Z = z,
-            NX = cos / length, NY = sin / length, NZ = slope / length, U = u, V = z * TexturesPerMeter,
-        };
-
-        private static Corner Cap(float cx, float cy, float z, float r, float cos, float sin, float facing) => new Corner
-        {
-            X = cx + r * cos, Y = cy + r * sin, Z = z, NZ = facing,
-            U = r * cos * TexturesPerMeter, V = r * sin * TexturesPerMeter,
+            X = _o[0] + _x[0] * x + _y[0] * y + _z[0] * z,
+            Y = _o[1] + _x[1] * x + _y[1] * y + _z[1] * z,
+            Z = _o[2] + _x[2] * x + _y[2] * y + _z[2] * z,
+            NX = _x[0] * nx + _y[0] * ny + _z[0] * nz,
+            NY = _x[1] * nx + _y[1] * ny + _z[1] * nz,
+            NZ = _x[2] * nx + _y[2] * ny + _z[2] * nz,
+            U = u * TexturesPerMeter,
+            V = v * TexturesPerMeter,
+            Tint = 0xFFFFFFFF,
         };
 
         private void Triangle(Corner a, Corner b, Corner c)
@@ -86,6 +158,15 @@ namespace Minigun
             Corners.Add(a);
             Corners.Add(b);
             Corners.Add(c);
+        }
+
+        private static float[] Cross(float[] a, float[] b) =>
+            new[] { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
+
+        private static float[] Unit(float x, float y, float z)
+        {
+            float n = (float)Math.Sqrt(x * x + y * y + z * z);
+            return new[] { x / n, y / n, z / n };
         }
     }
 }

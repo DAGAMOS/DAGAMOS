@@ -14,7 +14,7 @@ namespace Minigun
         public override string FormatType => "json";
 
         [SettingPropertyButton("Get a minigun", Content = "Give me one", Order = 0, RequireRestart = false,
-            HintText = "Adds a minigun and an ammo box to your inventory. Use it on the campaign map.")]
+            HintText = "Adds a minigun and an ammo drum to your inventory. Use it on the campaign map.")]
         [SettingPropertyGroup("Minigun", GroupOrder = 0)]
         public Action GiveButton { get; set; } = GiveBehavior.GiveFromMenu;
 
@@ -39,7 +39,7 @@ namespace Minigun
         public float SpinUp { get; set; } = 0.5f;
 
         [SettingPropertyBool("Unlimited ammo", Order = 5, RequireRestart = false,
-            HintText = "Rapid fire doesn't use up the ammo box. You still need to wear one.")]
+            HintText = "Rapid fire doesn't use up the ammo drum. You still need to wear one.")]
         [SettingPropertyGroup("Minigun", GroupOrder = 0)]
         public bool UnlimitedAmmo { get; set; } = false;
 

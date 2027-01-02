@@ -27,7 +27,7 @@ foreach (int fps in new[] { 20, 60, 144 })
 Check("nothing fires during spin-up", Fire(60, 0.45f, 0.5f, 25f) == 0);
 Check("a lag spike doesn't dump bullets", new FireClock().Tick(3f, 0f, 60f) <= 6);
 
-foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.AmmoBox()), ("bullet", Models.Bullet()) })
+foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.AmmoBox()), ("round", Models.Round()), ("tracer", Models.Tracer()) })
 {
     int wrong = 0, count = 0;
     foreach (var s in shapes)
@@ -41,12 +41,16 @@ foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.Am
     Check($"{name}: all {count} triangles face outward ({wrong} wrong)", wrong == 0);
     if (args.Length > 0)
         File.WriteAllLines(Path.Combine(args[0], name + ".txt"), shapes.SelectMany((s, k) => s.Corners.Select(c =>
-            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k == Models.BarrelsIndex ? Models.BarrelAxisY : 0)} {c.Z} {s.Color}"))));
+            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k >= Models.FirstSpinning ? Models.BarrelAxisY : 0)} {c.Z} {s.Color}"))));
 }
 // The game crashes on a weapon without holsters, even a bullet that is never worn. That broke autofire in v1.0.0.
 var items = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory, "minigun_items.xml")).Root!.Elements("Item").ToList();
 foreach (var item in items)
     Check($"{item.Attribute("id")!.Value} has item_holsters", !string.IsNullOrEmpty(item.Attribute("item_holsters")?.Value));
 foreach (var item in items.Where(i => i.Attribute("Type")!.Value == "Bolts"))
-    Check($"{item.Attribute("id")!.Value} goes through people", item.Descendants("WeaponFlags").Single().Attribute("MultiplePenetration")?.Value == "true");
+{
+    var flags = item.Descendants("WeaponFlags").Single();
+    Check($"{item.Attribute("id")!.Value} goes through people", flags.Attribute("MultiplePenetration")?.Value == "true");
+    Check($"{item.Attribute("id")!.Value} is stopped by shields", flags.Attribute("CanPenetrateShield") == null && flags.Attribute("BonusAgainstShield")?.Value == "true");
+}
 return failed;
