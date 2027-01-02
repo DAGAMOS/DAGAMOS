@@ -97,7 +97,7 @@ def main():
         np.savez(os.path.join(out, "posed.npz"), parts=store)
     if "--preview-only" not in sys.argv:
         import pack
-        pack.write(pieces, game, os.path.join(out, "pack0.tpac"))
+        pack.write(pieces, game, os.path.join(out, "juggernaut_armor.tpac"))
 
 
 if __name__ == "__main__":
