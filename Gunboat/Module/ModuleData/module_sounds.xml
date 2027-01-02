@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="module_sound">
+  <module_sounds>
+    <!-- The engine from idle (0) to flat out (4). The mod plays these one after another, overlapping. Then a cannon and an exploding shell. -->
+    <module_sound name="gunboat/engine_0" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="1.0" max_volume_multiplier="1.0" path="gunboat_engine_0.wav" />
+    <module_sound name="gunboat/engine_1" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="1.0" max_volume_multiplier="1.0" path="gunboat_engine_1.wav" />
+    <module_sound name="gunboat/engine_2" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="1.0" max_volume_multiplier="1.0" path="gunboat_engine_2.wav" />
+    <module_sound name="gunboat/engine_3" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="1.0" max_volume_multiplier="1.0" path="gunboat_engine_3.wav" />
+    <module_sound name="gunboat/engine_4" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="1.0" max_volume_multiplier="1.0" path="gunboat_engine_4.wav" />
+    <module_sound name="gunboat/shot" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="2.0" max_volume_multiplier="2.0" path="gunboat_shot.wav" />
+    <module_sound name="gunboat/blast" is_2d="false" sound_category="mission_combat"
+                  min_volume_multiplier="2.0" max_volume_multiplier="2.0" path="gunboat_blast.wav" />
+  </module_sounds>
+</base>

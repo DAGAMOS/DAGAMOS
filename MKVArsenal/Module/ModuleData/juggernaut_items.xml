@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The five pieces of the juggernaut suit. The numbers are armor points; the best normal armor in the game has about 50 to 60 per spot. -->
+<Items>
+  <Item id="dagamos_juggernaut_helmet" name="{=!}Juggernaut Helmet" mesh="dagamos_juggernaut_helmet" weight="3.0" appearance="1"
+        value="60000" is_merchandise="false" Type="HeadArmor">
+    <ItemComponent>
+      <Armor head_armor="200" has_gender_variations="false" hair_cover_type="all" beard_cover_type="all" modifier_group="plate" material_type="Plate" />
+    </ItemComponent>
+    <Flags />
+  </Item>
+  <Item id="dagamos_juggernaut_shoulders" name="{=!}Juggernaut Shoulder Plates" mesh="dagamos_juggernaut_shoulders" weight="3.0" appearance="1"
+        value="60000" is_merchandise="false" Type="Cape">
+    <ItemComponent>
+      <Armor body_armor="60" arm_armor="100" has_gender_variations="false" modifier_group="plate" material_type="Plate" />
+    </ItemComponent>
+    <Flags />
+  </Item>
+  <Item id="dagamos_juggernaut_body" name="{=!}Juggernaut Body Armor" mesh="dagamos_juggernaut_body" weight="8.0" appearance="1"
+        value="100000" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="200" arm_armor="100" leg_armor="100" has_gender_variations="false" covers_body="true" modifier_group="plate" material_type="Plate" />
+    </ItemComponent>
+    <Flags />
+  </Item>
+  <Item id="dagamos_juggernaut_gloves" name="{=!}Juggernaut Gloves" mesh="dagamos_juggernaut_gloves" weight="1.0" appearance="1"
+        value="40000" is_merchandise="false" Type="HandArmor">
+    <ItemComponent>
+      <Armor arm_armor="100" has_gender_variations="false" covers_hands="true" modifier_group="plate" material_type="Plate" />
+    </ItemComponent>
+    <Flags />
+  </Item>
+  <Item id="dagamos_juggernaut_boots" name="{=!}Juggernaut Boots" mesh="dagamos_juggernaut_boots" weight="2.0" appearance="1"
+        value="40000" is_merchandise="false" Type="LegArmor">
+    <ItemComponent>
+      <Armor leg_armor="200" has_gender_variations="false" covers_legs="true" modifier_group="plate" material_type="Plate" />
+    </ItemComponent>
+    <Flags />
+  </Item>
+</Items>

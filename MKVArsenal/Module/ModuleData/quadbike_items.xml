@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mesh name is a normal game horse. The mod shows its own model instead (src/Patches.cs).
+  If that ever fails, you see a small horse instead of a crash.
+  body_length 72 makes the hidden horse low, so that you sit at the height of a quad bike's seat.
+-->
+<Items>
+  <Item id="dagamos_quadbike" name="{=!}Quad Bike ATV-M4" mesh="horse_brown" item_category="war_horse"
+        weight="290" difficulty="0" appearance="1" value="30000" is_merchandise="false" Type="Horse">
+    <ItemComponent>
+      <Horse monster="Monster.dagamos_quadbike" maneuver="75" speed="78" charge_damage="35" body_length="72"
+             extra_health="300" is_mountable="true" is_pack_animal="false" />
+    </ItemComponent>
+    <Flags Civilian="true" />
+  </Item>
+  <!-- The quad's armor. You don't see it on the quad: the mod draws neither the horse nor what it wears.
+       The best horse armor in the game has about 65 body armor. -->
+  <Item id="dagamos_quadbike_armor" name="{=!}Quad Bike Armor Kit" mesh="horse_harness_vlandia_a_clotest"
+        weight="60" appearance="1" value="15000" is_merchandise="false" Type="HorseHarness">
+    <ItemComponent>
+      <Armor body_armor="100" maneuver_bonus="0" speed_bonus="0" charge_bonus="0" family_type="64" material_type="Plate" />
+    </ItemComponent>
+    <Flags Civilian="true" />
+  </Item>
+</Items>
