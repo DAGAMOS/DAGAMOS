@@ -21,7 +21,7 @@ The pictures here are drawn by the tools in `tools/`, not taken in the game.
 - **Tactical Combat Pistol** and **Pistol Magazines**: civilian too, 17 shots per magazine. The game has no pistol animations,
   so you hold it with both hands like a crossbow.
 
-- **MK-IV Standard**: a banner for the banner slot of whoever leads a formation (you or a companion). While someone in that
+- **MK-IV Standard**: a banner that shows your clan's logo, for the banner slot of whoever leads a formation (you or a companion). While someone in that
   formation carries it, its troops get +30% reload speed and rate of fire and +30% movement speed, horses too. Both can be changed.
 
 ![The breaching gear](previews/breaching.png)
@@ -55,7 +55,7 @@ Mount & Blade II: Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx and Mod Con
 - `src/Settings.cs`: the settings page.
 - `src/Weapons`: `MinigunBehavior.cs` (rapid fire), `FireClock.cs` (how many bullets are due), `Shape.cs` and the `*Models.cs` files
   (3D models built in code), `MeshPatches.cs` (hands them to the game), `GearBalance.cs` and `GearStats.cs` (how hard melee weapons hit),
-  `BannerBonus.cs` (what the banner does for troops).
+  `BannerBonus.cs` (what the banner does for troops), `ClanLogo.cs` (your clan's logo on it).
 - `src/Armor`: `Suit.cs` (who wears how much of it), `JuggernautDamageModel.cs` (less damage, no staggering).
 - `src/Quad`: `Patches.cs` (shows the quad instead of the horse), `QuadBehavior.cs` and `Bike.cs` (each quad in a battle),
   `Motion.cs` (wheels and steering), `Brakes.cs`, `EngineSound.cs`, `ModelFile.cs`, `Models.cs` and `Paint.cs` (the 3D model).

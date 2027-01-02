@@ -29,6 +29,7 @@ namespace MKVArsenal
             _patched = true;
             Try("Weapon models", () => Weapons.MeshPatches.Apply(new Harmony("dagamos.mkvarsenal.weapons")));
             Try("MK-IV standard", () => Weapons.BannerBonus.Apply(new Harmony("dagamos.mkvarsenal.banner")));
+            Try("Clan logo", () => Weapons.ClanLogo.Apply(new Harmony("dagamos.mkvarsenal.logo")));
             Try("Quad bike model", () => Quad.Patches.Apply(new Harmony("dagamos.mkvarsenal.quadbike")));
         }
 

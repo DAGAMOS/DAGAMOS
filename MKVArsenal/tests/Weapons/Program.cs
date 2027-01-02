@@ -56,7 +56,7 @@ foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.Am
     Check($"{name}: all {count} triangles face outward ({wrong} wrong)", wrong == 0);
     if (args.Length > 0)
         File.WriteAllLines(Path.Combine(args[0], name + ".txt"), shapes.SelectMany((s, k) => s.Corners.Select(c =>
-            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k >= Models.FirstSpinning ? Models.BarrelAxisY : 0)} {c.Z} {(s.Cloth ? c.Tint : s.Color)} {c.NX} {c.NY} {c.NZ} {(s.Cloth ? 2 : s.Rough ? 1 : 0)}"))));
+            FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k >= Models.FirstSpinning ? Models.BarrelAxisY : 0)} {c.Z} {(s.Cloth ? c.Tint : s.Color)} {c.NX} {c.NY} {c.NZ} {(s.Cloth ? 2 : s.Rough ? 1 : 0)}{(name == "banner" && k == BannerModels.LogoPart ? $" {c.U} {c.V}" : "")}"))));
 }
 // The game crashes on a weapon without holsters, even a bullet that is never worn. That broke autofire in v1.0.0.
 var items = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory, "weapon_items.xml")).Root!.Elements("Item").ToList();
@@ -87,6 +87,17 @@ foreach (var item in items)
     }
 foreach (string id in new[] { "dagamos_combat_knife", "dagamos_pistol", "dagamos_pistol_ammo" })
     Check($"{id} is a civilian weapon", items.Single(i => i.Attribute("id")!.Value == id).Element("Flags")!.Attribute("Civilian")?.Value == "true");
+
+// The clan's logo must be the right way around from both sides: up is up, and its right is your right.
+Shape badge = BannerModels.Standard()[BannerModels.LogoPart];
+Check("the banner's logo isn't mirrored or upside down", badge.Corners.Chunk(3).All(t =>
+{
+    double Area(double ax, double ay, double bx, double by, double cx, double cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    // Seen from the front (+Y), right is -X.
+    double right = t[0].NY > 0 ? -1 : 1, seen = Area(right * t[0].X, t[0].Z, right * t[1].X, t[1].Z, right * t[2].X, t[2].Z);
+    return Math.Abs(seen) < 1e-7 || t.All(c => Math.Abs(c.NY) < .05) || seen * Area(t[0].U, t[0].V, t[1].U, t[1].V, t[2].U, t[2].V) > 0;
+}));
+Check("the badge stays inside the painted picture", badge.Corners.All(c => c.U is > 0.2f and < 0.8f && c.V is > 0.2f and < 0.8f));
 
 // The logo's id must match in the banner editor's list and in its small picture.
 string Data(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));

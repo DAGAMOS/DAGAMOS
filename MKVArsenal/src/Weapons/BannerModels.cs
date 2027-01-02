@@ -2,7 +2,7 @@ using System;
 
 namespace MKVArsenal.Weapons
 {
-    // The MK-IV standard: a steel holder with a blank cloth. Like the game's own banners it stands along Z with its foot at 0,
+    // The MK-IV standard: a steel holder with a cloth that shows your clan's logo. Like the game's own banners it stands along Z with its foot at 0,
     // is as wide as X, and its front faces Y. The hand goes around the knurled grip, at GripZ.
     public static class BannerModels
     {
@@ -12,11 +12,14 @@ namespace MKVArsenal.Weapons
         private static readonly float[] Rings = { -0.587f, -0.267f, 0.267f, 0.587f }; // where the cloth hangs
 
         private const uint Steel = 0xFF84866C, Grip = 0xFF9A9C80;
-        private const uint Olive = 0xFF5D6340, Shade = 0xFF45443B, Yellow = 0xFFC39A35, Cord = 0xFF4C4D44;
+        public const uint Shade = 0xFF45443B;
+        private const uint Olive = 0xFF5D6340, Yellow = 0xFFC39A35, Cord = 0xFF4C4D44;
+
+        public const int LogoPart = 6; // where Logo() is in the list below. MeshPatches puts the clan's logo on it.
 
         public static Shape[] Standard()
         {
-            var parts = new[] { Holder(), Dull(), Finial(), Cloth(), Straps() };
+            var parts = new[] { Holder(), Dull(), Finial(), Cloth(), Straps(), Badge(), Logo() };
             // Everything below is drawn with the front toward -Y, where X runs to the right as in the picture. Turn it around here.
             foreach (Shape part in parts)
             {
@@ -200,6 +203,72 @@ namespace MKVArsenal.Weapons
                 int stripe = r - 7;
                 return stripe >= 0 && stripe < 15 && stripe % 6 < 3 ? Yellow : Olive;
             });
+        }
+
+        // ----- The badge: a six-sided steel frame with the clan's logo inside, on both sides of the cloth -----
+
+        private const float BadgeY = 228, BadgeSize = 112; // where its middle is and how far its tips reach, in the picture's pixels
+
+        // A point on the cloth, lifted toward you (side 1) or toward the pole behind it (side -1).
+        private static float[] Above(float x, float y, int side, float lift)
+        {
+            float[] p = OnCloth(x, y);
+            return new[] { p[0], p[1] - side * lift, p[2] };
+        }
+
+        private static Shape Logo()
+        {
+            var s = new Shape { Color = 0xFFFFFFFF, Cloth = true };
+            const float size = BadgeSize - 4;
+            const int columns = 15, rows = 17;
+            // Across and down the six-sided shape, which stands on a tip.
+            float Y(int r) => size * (2f * r / (rows - 1) - 1);
+            float X(int c, int r) => (2f * c / (columns - 1) - 1) * 0.866f * Math.Max(0.5f, size * Math.Min(1f, 2 - 2 * Math.Abs(Y(r)) / size));
+            foreach (int side in new[] { 1, -1 })
+            {
+                int from = s.Corners.Count;
+                // From behind, columns run the other way, so the cloth's front and the logo are never mirrored.
+                s.Sheet(columns, rows, 0.002f, (c, r) => Above(side * X(c, r), BadgeY + Y(r), side, 0.008f), (c, r) => 0xFFFFFFFF, back: false);
+                for (int i = from; i < s.Corners.Count; i++)
+                {
+                    // The game paints the whole banner on a square picture, and the part you see in the banner editor is the
+                    // middle third of it. Fit that third in the frame.
+                    Shape.Corner k = s.Corners[i];
+                    const float third = 1f / 3f / (1.25f * size * Px);
+                    k.U = 0.5f + side * k.X * third;
+                    k.V = 0.5f + (k.Z - OnCloth(0, BadgeY)[2]) * third;
+                    s.Corners[i] = k;
+                }
+            }
+            return s;
+        }
+
+        private static Shape Badge()
+        {
+            var s = new Shape { Color = Steel };
+            const int steps = 6; // points along each of the six sides, so the frame follows the folds
+            float[] size = { BadgeSize - 9, BadgeSize - 7, BadgeSize + 5, BadgeSize + 7 }, lift = { 0.006f, 0.016f, 0.016f, 0.002f };
+            (float, float) Corner(int i, float reach) => (reach * (float)Math.Sin(Math.PI * i / 3), -reach * (float)Math.Cos(Math.PI * i / 3));
+            foreach (int side in new[] { 1, -1 })
+            {
+                s.Home();
+                s.Sheet(6 * steps + 1, size.Length, 0.001f, (c, r) =>
+                {
+                    int i = Math.Min(c / steps, 5), ring = size.Length - 1 - r;
+                    float along = (c - i * steps) / (float)steps;
+                    var (ax, ay) = Corner(i, size[ring]);
+                    var (bx, by) = Corner(i + 1, size[ring]);
+                    return Above(side * (ax + (bx - ax) * along), BadgeY + ay + (by - ay) * along, side, lift[ring]);
+                }, (c, r) => 0xFFFFFFFF, back: false);
+                for (int i = 0; i < 6; i++)
+                {
+                    var (x, y) = Corner(i, BadgeSize - 2);
+                    float[] p = Above(x, BadgeY + y, side, 0.012f);
+                    s.At(p[0], p[1], p[2], 0, -side, 0, 0, 0, 1);
+                    s.Lathe(6, 0, 0.032f, 0.010f, 0.032f, 0.014f, 0.027f, 0.014f, 0.014f, 0.020f, 0.012f, 0.020f, 0);
+                }
+            }
+            return s.Home();
         }
 
         // The straps that go through the rings, and a cord with a loop at each side.

@@ -11,6 +11,31 @@ def load(name):
     rgb = np.stack([(c >> 16) & 255, (c >> 8) & 255, c & 255], 1) / 255.0
     return a[:, :, :3], a[:, :, 4:7], rgb, a[:, 0, 7]
 
+def sample_logo():  # stands in for your clan's logo: a gold tower with a pennant on blue, in the middle third like the game's
+    from PIL import ImageDraw
+    img = Image.new("RGB", (768, 768), (38, 58, 110)); d = ImageDraw.Draw(img)
+    for box in ((310, 400, 458, 500), (335, 300, 433, 400), (325, 285, 345, 310), (374, 285, 394, 310), (423, 285, 443, 310)):
+        d.rectangle(box, fill=(214, 176, 72))
+    d.rectangle((366, 440, 402, 500), fill=(38, 58, 110)); d.line((384, 285, 384, 262), fill=(214, 176, 72), width=5)
+    d.polygon([(386, 260), (430, 268), (386, 280)], fill=(214, 176, 72))
+    return np.asarray(img) / 255.0
+
+def load_banner():
+    lines = [l.split() for l in open(f"{sys.argv[1]}/banner.txt")]
+    T, N, C, R = [], [], [], []
+    logo, k = sample_logo(), 5
+    for i in range(0, len(lines), 3):
+        a = np.array([[float(v) for v in l] for l in lines[i:i + 3]]); c = int(a[0, 3])
+        if a.shape[1] == 8:
+            T.append(a[:, :3]); N.append(a[:, 4:7]); R.append(a[0, 7]); C.append([(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255]); continue
+        for p in range(k):  # cut it into small triangles and color each from the picture
+            for q in range(k - p):
+                for w in ([(p, q), (p + 1, q), (p, q + 1)], [(p + 1, q), (p + 1, q + 1), (p, q + 1)])[:2 if p + q < k - 1 else 1]:
+                    b = np.array([[1 - (x + y) / k, x / k, y / k] for x, y in w]) @ a
+                    u, v = b[:, 8].mean(), b[:, 9].mean()
+                    T.append(b[:, :3]); N.append(b[:, 4:7]); R.append(2); C.append(logo[int((1 - v) * 767), int(u * 767)])
+    return np.array(T), np.array(N), np.array(C), np.array(R)
+
 def surroundings(r, blur):  # what a polished surface sees: dim ground, bright horizon, blue-gray sky, a lamp
     up = r[:, 1]
     sky = 0.50 + 0.30 * np.exp(-((up - 0.15) / (0.22 + blur)) ** 2) - 0.10 * np.clip(up, 0, 1)
@@ -67,12 +92,13 @@ if len(sys.argv) > 3 and sys.argv[3] == "weapons":  # the sword, knife, tomahawk
     Image.fromarray(np.vstack([a, b, c])).save(sys.argv[2])
     sys.exit()
 if len(sys.argv) > 3 and sys.argv[3] == "banner":
-    def pic(*a): return draw(load("banner"), *a, studio=True)
+    banner = load_banner()
+    def pic(*a): return draw(banner, *a, studio=True)
     up = [0, 0, 1]
     a = pic([0, 1, 0], up, 480, 900, 200, np.array([0, 0, 2.18]))
     b = pic([-.6, 1, .1], up, 420, 900, 200, np.array([0, 0, 2.18]))
     c = pic([0, -1, 0], up, 420, 900, 200, np.array([0, 0, 2.18]))
-    d = np.vstack([pic([.5, 1, .25], up, 640, 520, 620, np.array([0, 0, 4.03])), np.hstack([pic([.5, 1, .2], up, 320, 380, 900, np.array([0, 0, .95])), pic([.5, 1, .2], up, 320, 380, 1100, np.array([0, 0, .16]))])])
+    d = np.vstack([pic([.5, 1, .25], up, 640, 520, 620, np.array([0, 0, 4.03])), np.hstack([pic([.5, 1, .2], up, 320, 380, 330, np.array([0, 0, 2.87])), pic([.5, 1, .2], up, 320, 380, 1100, np.array([0, 0, .16]))])])
     Image.fromarray(np.hstack([a, b, c, d])).save(sys.argv[2])
     sys.exit()
 if len(sys.argv) > 3:  # the breaching gear instead

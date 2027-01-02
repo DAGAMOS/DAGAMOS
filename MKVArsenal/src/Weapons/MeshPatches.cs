@@ -57,7 +57,7 @@ namespace MKVArsenal.Weapons
                 case Ids.Sword: return !TryBuild(BladeModels.Sword, ref __result);
                 case Ids.Knife: return !TryBuild(BladeModels.Knife, ref __result);
                 case Ids.Pistol: return !TryBuild(PistolModels.Pistol, ref __result);
-                case Ids.Banner: return !TryBuild(BannerModels.Standard, ref __result);
+                case Ids.Banner: return !TryBuild(BannerModels.Standard, ref __result) || !ClanLogo.AddTo(__result);
                 case Ids.Magazines:
                 case Ids.Ammo:
                 case Ids.Bullet: return !TryBuild(Models.Round, ref __result);
@@ -120,7 +120,23 @@ namespace MKVArsenal.Weapons
             }
         }
 
-        public static void Forget() => Built.Clear();
+        public static void Forget()
+        {
+            Built.Clear();
+            ClanLogo.Forget();
+        }
+
+        // The color of each part of the MK-IV standard, as we made it.
+        public static uint[] StandardColors()
+        {
+            MetaMesh original = Original(BannerModels.Standard);
+            var colors = new uint[original.MeshCount];
+            for (int i = 0; i < colors.Length; i++)
+            {
+                colors[i] = original.GetMeshAtIndex(i).Color;
+            }
+            return colors;
+        }
 
         private static MetaMesh Original(Func<Shape[]> model)
         {

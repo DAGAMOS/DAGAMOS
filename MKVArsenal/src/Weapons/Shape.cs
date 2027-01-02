@@ -298,7 +298,8 @@ namespace MKVArsenal.Weapons
 
         // A piece of cloth: a grid of points, bent any way you like, with a color for each square.
         // "where" gives a point's X, Y, Z; the front is the side you see it from when columns go right and rows go down.
-        public Shape Sheet(int columns, int rows, float thick, Func<int, int, float[]> where, Func<int, int, uint> color)
+        // Without a back you can't see it from behind.
+        public Shape Sheet(int columns, int rows, float thick, Func<int, int, float[]> where, Func<int, int, uint> color, bool back = true)
         {
             // Which way the cloth faces at a point, from its neighbors. This makes the folds look soft.
             float[] Facing(int c, int r)
@@ -321,7 +322,7 @@ namespace MKVArsenal.Weapons
                 for (int c = 0; c + 1 < columns; c++)
                 {
                     uint tint = color(c, r);
-                    foreach (int side in new[] { 1, -1 })
+                    foreach (int side in back ? new[] { 1, -1 } : new[] { 1 })
                     {
                         Corner a = Point(c, r, side, tint), b = Point(c, r + 1, side, tint), d = Point(c + 1, r + 1, side, tint), e = Point(c + 1, r, side, tint);
                         Triangle(a, side > 0 ? b : d, side > 0 ? d : b);
