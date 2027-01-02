@@ -19,7 +19,6 @@ namespace Gunboat
         public static void Battle(Harmony harmony)
         {
             harmony.Patch(AccessTools.Method(typeof(MissionShip), "InitForMission"), new HarmonyMethod(typeof(Patches), nameof(BeforeInit)), new HarmonyMethod(typeof(Patches), nameof(AfterInit)));
-            harmony.Patch(AccessTools.Method(typeof(MissionShip), "OnFixedTick"), postfix: new HarmonyMethod(typeof(Patches), nameof(AfterFixedTick)));
         }
 
         // Ports, the shipyard and the campaign map.
@@ -28,6 +27,13 @@ namespace Gunboat
             var after = new HarmonyMethod(typeof(Patches), nameof(AfterShipPicture));
             harmony.Patch(AccessTools.Method(typeof(NavalDLCViewHelpers.ShipVisualHelper), "GetShipEntity"), postfix: after);
             harmony.Patch(AccessTools.Method(typeof(NavalDLCViewHelpers.ShipVisualHelper), "GetShipEntityForCampaign"), postfix: after);
+        }
+
+        // The dock screen, a second time: puts our model on the gunboat if that hasn't happened yet.
+        public static void Dock(Harmony harmony)
+        {
+            Type screen = AccessTools.TypeByName("NavalDLC.GauntletUI.Screens.GauntletPortScreen");
+            harmony.Patch(AccessTools.Method(screen, "SpawnShipVisual"), postfix: new HarmonyMethod(typeof(Patches), nameof(AfterDockShip)));
         }
 
         // The list of ships in the naval custom battle.
@@ -47,6 +53,7 @@ namespace Gunboat
         {
             SubModule.Try("Gunboat helm", () =>
             {
+                SubModule.Log("battle ship: " + ((shipAssignment as ShipAssignment)?.ShipOrigin?.Hull?.StringId ?? "unknown"));
                 // The ship doesn't know its own kind yet, but its assignment does.
                 if (shipAssignment is ShipAssignment assignment && assignment.ShipOrigin?.Hull?.StringId == Ids.Ship)
                 {
@@ -64,20 +71,35 @@ namespace Gunboat
             }
         }
 
-        private static void AfterFixedTick(MissionShip __instance)
-        {
-            if (Boat.IsGunboat(__instance))
-            {
-                GunboatBehavior.Current?.Drive(__instance);
-            }
-        }
-
         private static void AfterShipPicture(Ship ship, GameEntity __result)
         {
             if (__result != null && ship?.ShipHull?.StringId == Ids.Ship)
             {
-                SubModule.Try("Gunboat picture", () => Dress.Put(__result.WeakEntity));
+                SubModule.Try("Gunboat picture", () =>
+                {
+                    Dress.Put(__result.WeakEntity);
+                    SubModule.Log("picture of the gunboat: " + Dress.Describe(__result.WeakEntity));
+                });
             }
+        }
+
+        private static void AfterDockShip(object __instance, Ship ship)
+        {
+            if (ship?.ShipHull?.StringId != Ids.Ship)
+            {
+                return;
+            }
+            SubModule.Try("Gunboat in the dock", () =>
+            {
+                var shown = (System.Collections.IDictionary)AccessTools.Field(__instance.GetType(), "_shipVisualInfos").GetValue(__instance);
+                var entity = Traverse.Create(shown[ship]).Field("VisualEntity").GetValue<GameEntity>() ?? Traverse.Create(shown[ship]).Property("VisualEntity").GetValue<GameEntity>();
+                if (!Dress.IsOn(entity.WeakEntity))
+                {
+                    SubModule.Log("the gunboat had no model in the dock");
+                    Dress.Put(entity.WeakEntity);
+                }
+                SubModule.Log("dock: " + Dress.Describe(entity.WeakEntity));
+            });
         }
 
         private static void AfterShipList(ref IEnumerable<ShipHull> __result)

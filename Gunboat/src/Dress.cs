@@ -53,25 +53,64 @@ namespace Gunboat
             return part;
         }
 
-        private static void Hide(WeakGameEntity entity)
+        // The game may switch parts of its own ship back on, and then this hides them again. Returns how many it found.
+        public static int HideAgain(WeakGameEntity ship) => Hide(ship);
+
+        // Is our model on this ship?
+        public static bool IsOn(WeakGameEntity ship)
         {
+            foreach (WeakGameEntity child in ship.GetChildren())
+            {
+                if (child.Name == OurName)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // For the game's log: what can be seen of this ship right now.
+        public static string Describe(WeakGameEntity ship)
+        {
+            string text = $"ship at {ship.GetGlobalFrame().origin}, {ship.ChildCount} parts, shown {ship.IsVisibleIncludeParents()};";
+            foreach (WeakGameEntity child in ship.GetChildren())
+            {
+                MetaMesh model = child.Name == OurName && child.MultiMeshComponentCount > 0 ? child.GetMetaMesh(0) : null;
+                if (model != null)
+                {
+                    text += $" ours at {child.GetGlobalFrame().origin}, shown {child.IsVisibleIncludeParents()}, mask {model.GetVisibilityMask()}, {model.MeshCount} pieces, has data {model.HasVertexBufferOrEditDataOrPackageItem()};";
+                }
+            }
+            return text;
+        }
+
+        private static int Hide(WeakGameEntity entity)
+        {
+            int shown = 0;
             foreach (WeakGameEntity child in new List<WeakGameEntity>(entity.GetChildren()))
             {
                 if (child.Name == OurName || Keep.Contains(child.Name))
                 {
                     continue;
                 }
-                if (Off.Contains(child.Name))
+                if (Off.Contains(child.Name) && child.GetVisibilityExcludeParents())
                 {
+                    shown++;
                     child.SetVisibilityExcludeParents(false);
                 }
                 // Everything else keeps working and colliding. Only its picture goes away.
                 for (int i = 0; i < child.MultiMeshComponentCount; i++)
                 {
-                    child.GetMetaMesh(i)?.SetVisibilityMask(0);
+                    MetaMesh picture = child.GetMetaMesh(i);
+                    if (picture != null && picture.GetVisibilityMask() != 0)
+                    {
+                        shown++;
+                        picture.SetVisibilityMask(0);
+                    }
                 }
-                Hide(child);
+                shown += Hide(child);
             }
+            return shown;
         }
 
         // turn: to the left, tip: up, in radians. The recoils are how far each barrel has slid back.

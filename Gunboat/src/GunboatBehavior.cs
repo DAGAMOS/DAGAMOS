@@ -27,6 +27,8 @@ namespace Gunboat
         private MetaMesh _ring;
         private uint _ringColor;
         private bool _explained;
+        private float _untilLook;
+        private int _looks;
         private bool _broken;                       // set after an error, so a bug can't ruin your battle
 
         public override void OnBehaviorInitialize()
@@ -38,14 +40,52 @@ namespace Gunboat
         // Called by Patches as soon as the game has set up a gunboat.
         public void Add(MissionShip ship) => Guard("Gunboat model", () =>
         {
-            if (_ships == null)
+            if (Find(ship) != null)
+            {
+                return;
+            }
+            if (_shells == null)
             {
                 _ships = Mission.GetMissionBehavior<NavalShipsLogic>();
                 _shells = new Shells(Mission, _ships);
                 _ships.ShipRemovedEvent += Forget;
             }
             _boats.Add(new Boat(ship));
+            SubModule.Log("gunboat in battle: " + Dress.Describe(ship.GameEntity));
         });
+
+        // A safety net: now and then, look for gunboats that were missed, and for parts of the fishing ship that came back.
+        private void LookAgain(float dt)
+        {
+            _untilLook -= dt;
+            if (_untilLook > 0f)
+            {
+                return;
+            }
+            _untilLook = _looks++ < 10 ? 0.5f : 3f;
+            _ships = _ships ?? Mission.GetMissionBehavior<NavalShipsLogic>();
+            if (_ships == null)
+            {
+                return; // a battle on land
+            }
+            foreach (MissionShip ship in new List<MissionShip>(_ships.AllShips))
+            {
+                if (Boat.IsGunboat(ship) && Find(ship) == null)
+                {
+                    SubModule.Log("a gunboat was missed at the start of the battle");
+                    Boat.MoveHelm(ship);
+                    Add(ship);
+                }
+            }
+            foreach (Boat boat in _boats)
+            {
+                int back = Dress.HideAgain(boat.Ship.GameEntity);
+                if (_looks <= 3 || (back > 0 && _looks < 30))
+                {
+                    SubModule.Log($"check {_looks}: {back} parts of the fishing ship were back; {Dress.Describe(boat.Ship.GameEntity)}");
+                }
+            }
+        }
 
         private void Forget(MissionShip ship)
         {
@@ -69,23 +109,30 @@ namespace Gunboat
             return null;
         }
 
-        // Called by Patches in step with the game's physics.
-        public void Drive(MissionShip ship)
+        // Runs in step with the game's physics.
+        public override void OnFixedMissionTick(float fixedDt)
         {
+            base.OnFixedMissionTick(fixedDt);
             Settings settings = Settings.Instance;
-            if (!_broken && settings != null && Mission.IsDeploymentFinished)
+            if (!_broken && settings != null && _boats.Count > 0 && Mission.IsDeploymentFinished)
             {
-                Boat boat = Find(ship);
-                if (boat != null)
+                Guard("Gunboat engine", () =>
                 {
-                    Guard("Gunboat engine", () => boat.Drive(settings.TopSpeed));
-                }
+                    foreach (Boat boat in _boats)
+                    {
+                        boat.Drive(settings.TopSpeed);
+                    }
+                });
             }
         }
 
         public override void OnMissionTick(float dt)
         {
             base.OnMissionTick(dt);
+            if (!_broken && dt > 0f)
+            {
+                Guard("Gunboat check", () => LookAgain(dt));
+            }
             Settings settings = Settings.Instance;
             if (_broken || settings == null || _boats.Count == 0 || dt <= 0f)
             {
@@ -285,7 +332,10 @@ namespace Gunboat
                 boat.Silence();
             }
             _boats.Clear();
-            Current = null;
+            if (Current == this)
+            {
+                Current = null;
+            }
         }
 
         private void Guard(string what, Action action)
