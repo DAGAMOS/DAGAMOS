@@ -18,7 +18,7 @@
   <Item id="dagamos_juggernaut_body" name="{=!}Juggernaut Body Armor" mesh="dagamos_juggernaut_body" weight="8.0" appearance="1"
         value="100000" is_merchandise="false" Type="BodyArmor">
     <ItemComponent>
-      <Armor body_armor="200" arm_armor="100" leg_armor="100" has_gender_variations="true" covers_body="true" covers_legs="true" modifier_group="plate" material_type="Plate" />
+      <Armor body_armor="200" arm_armor="100" leg_armor="100" has_gender_variations="false" covers_body="true" modifier_group="plate" material_type="Plate" />
     </ItemComponent>
     <Flags />
   </Item>
