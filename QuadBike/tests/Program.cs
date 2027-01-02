@@ -4,6 +4,7 @@ using System.Linq;
 using System.Xml.Linq;
 using QuadBike;
 
+const int S = ModelFile.Size;
 int failed = 0;
 void Check(string what, bool ok)
 {
@@ -15,14 +16,14 @@ string module = Path.Combine(AppContext.BaseDirectory, "Module");
 
 // ----- The model -----
 ModelFile model = ModelFile.Read(Path.Combine(module, "Model", "quad.bin"));
-for (int group = 0; group < 3; group++)
+for (int group = 0; group < ModelFile.Groups; group++)
 {
     var pieces = model.Pieces.Where(p => p.Group == group).ToList();
     int wrong = 0, flat = 0, total = 0;
     foreach (var p in pieces)
         for (int i = 0; i < p.Triangles.Length; i += 3, total++)
         {
-            float[] C(int k) => p.Corners[(p.Triangles[i + k] * 8)..(p.Triangles[i + k] * 8 + 8)];
+            float[] C(int k) => p.Corners[(p.Triangles[i + k] * S)..(p.Triangles[i + k] * S + S)];
             float[] a = C(0), b = C(1), c = C(2);
             float ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
             float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -31,13 +32,13 @@ for (int group = 0; group < 3; group++)
         }
     Check($"group {group}: {pieces.Count} pieces, {total} triangles, {wrong} facing the wrong way, {flat} too thin to see", total > 0 && wrong == 0 && flat < total / 50);
 }
-var all = model.Pieces.SelectMany(p => p.Corners.Chunk(8)).ToList();
+var all = model.Pieces.SelectMany(p => p.Corners.Chunk(S)).ToList();
 Check("every number is a real number", all.All(c => c.All(float.IsFinite)));
 Check("normals have length 1", all.All(c => Math.Abs(c[3] * c[3] + c[4] * c[4] + c[5] * c[5] - 1f) < 0.01f));
-Check("every corner has a spot on the picture", all.All(c => c[6] is >= 0f and <= 1f && c[7] is >= 0f and <= 1f));
+Check("every corner gets some light", all.All(c => c[8] is > 0.2f and <= 1f));
 Check("kinds are known", model.Pieces.All(p => p.Kind is >= 0 and <= ModelFile.Writing));
-Check("triangles use existing corners", model.Pieces.All(p => p.Triangles.All(t => t >= 0 && t < p.Corners.Length / 8)));
-var wheel = model.Pieces.Where(p => p.Group == ModelFile.Wheel).SelectMany(p => p.Corners.Chunk(8)).ToList();
+Check("triangles use existing corners", model.Pieces.All(p => p.Triangles.All(t => t >= 0 && t < p.Corners.Length / S)));
+var wheel = model.Pieces.Where(p => p.Group == ModelFile.Wheel).SelectMany(p => p.Corners.Chunk(S)).ToList();
 float radius = wheel.Max(c => MathF.Sqrt(c[1] * c[1] + c[2] * c[2]));
 Check($"the wheel's radius ({radius:0.000}) matches the number the motion uses", Math.Abs(radius - ModelFile.WheelRadius) < 0.02f);
 
@@ -67,16 +68,20 @@ Check("engine sounds go from 0 to 7", Motion.EngineStep(0f, 15f) == 0 && Motion.
 
 // ----- The game files -----
 string data = Path.Combine(module, "ModuleData");
-var item = XDocument.Load(Path.Combine(data, "quadbike_items.xml")).Root!.Element("Item")!;
+var items = XDocument.Load(Path.Combine(data, "quadbike_items.xml")).Root!.Elements("Item").ToList();
+var item = items.Single(i => i.Attribute("Type")!.Value == "Horse");
+var armor = items.Single(i => i.Attribute("Type")!.Value == "HorseHarness");
 var monster = XDocument.Load(Path.Combine(data, "quadbike_monsters.xml")).Root!.Element("Monster")!;
 Check("the item uses our monster", item.Descendants("Horse").Single().Attribute("monster")!.Value == "Monster." + monster.Attribute("id")!.Value);
-Check("the code looks for the same item", File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../src/GiveBehavior.cs")).Contains('"' + item.Attribute("id")!.Value + '"'));
+Check("the armor fits the quad bike and nothing else", armor.Descendants("Armor").Single().Attribute("family_type")!.Value is var family
+    && family == monster.Attribute("family_type")!.Value && int.Parse(family) > 8);
+string give = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../src/GiveBehavior.cs"));
+Check("the code looks for the same items", items.All(i => give.Contains('"' + i.Attribute("id")!.Value + '"')));
 string sounds = File.ReadAllText(Path.Combine(data, "module_sounds.xml"));
 var wavs = Directory.GetFiles(Path.Combine(module, "ModuleSounds")).Select(Path.GetFileName).ToList();
 Check($"all {wavs.Count} sound files are listed", wavs.Count == 10 && wavs.All(w => sounds.Contains('"' + w + '"')));
 foreach (string name in Enumerable.Range(0, 8).Select(i => "quadbike/engine_" + i).Append("quadbike/start").Append("quadbike/wreck"))
     if (!sounds.Contains('"' + name + '"')) Check(name + " is listed", false);
-Check("the pictures are there", new[] { "quad_color.png", "quad_shine.png", "quad_flat.png" }.All(p => File.Exists(Path.Combine(module, "Model", p))));
 
 Console.WriteLine(failed == 0 ? "All good." : failed + " failed.");
 return failed;

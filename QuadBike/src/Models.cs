@@ -12,24 +12,53 @@ namespace QuadBike
     // Turns the numbers of ModelFile into 3D models that the game can draw.
     public static class Models
     {
+        private const int WholeQuad = ModelFile.Groups; // one place more: everything together
+
         private static ModelFile _file;
 
+        // Building is slow, so each model is built once and kept here. The game gets cheap copies.
+        private static readonly MetaMesh[] Built = new MetaMesh[ModelFile.Groups + 1];
+        private static float _brightness;
+
         // Modules/QuadBike/Model, found from where our DLL is (Modules/QuadBike/bin/Win64_Shipping_Client).
-        public static string Folder => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "..", "..", "Model"));
+        private static string Folder => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "..", "..", "Model"));
 
         // One moving group, around its own turning point.
-        public static MetaMesh Part(int group)
+        public static MetaMesh Part(int group) => Original(group).CreateCopy();
+
+        // The whole quad standing still, for pictures, the inventory and the campaign map.
+        public static MetaMesh Whole() => Original(WholeQuad).CreateCopy();
+
+        public static void Forget() => Array.Clear(Built, 0, Built.Length);
+
+        private static MetaMesh Original(int which)
         {
-            MetaMesh model = MetaMesh.CreateMetaMesh();
-            Add(model, group, 0f, 0f, 0f, 1f);
+            float brightness = Settings.Instance?.Brightness ?? 1f;
+            if (brightness != _brightness)
+            {
+                _brightness = brightness;
+                Forget();
+            }
+            MetaMesh model = Built[which];
+            // The game can throw away a model's contents between battles. An empty one is invisible, so build it again.
+            if (model == null || !model.IsValid || !model.HasVertexBufferOrEditDataOrPackageItem())
+            {
+                var time = Stopwatch.StartNew();
+                model = Built[which] = Build(which);
+                BoundingBox box = model.GetBoundingBox();
+                Debug.Print($"[QuadBike] built model {which} in {time.ElapsedMilliseconds} ms: {model.MeshCount} pieces, from {box.min} to {box.max}");
+            }
             return model;
         }
 
-        // The whole quad standing still, for pictures, the inventory and the campaign map.
-        public static MetaMesh Whole()
+        private static MetaMesh Build(int which)
         {
-            var time = Stopwatch.StartNew();
             MetaMesh model = MetaMesh.CreateMetaMesh();
+            if (which != WholeQuad)
+            {
+                Add(model, which, 0f, 0f, 0f, 1f);
+                return model;
+            }
             Add(model, ModelFile.Body, 0f, 0f, 0f, 1f);
             Add(model, ModelFile.Steering, 0f, ModelFile.PivotY, ModelFile.PivotZ, 1f);
             for (int side = -1; side <= 1; side += 2)
@@ -40,7 +69,6 @@ namespace QuadBike
                     Add(model, ModelFile.Wheel, side * ModelFile.TrackX, end * ModelFile.AxleY, ModelFile.WheelRadius, side);
                 }
             }
-            Debug.Print($"[QuadBike] built the whole model in {time.ElapsedMilliseconds} ms, {model.MeshCount} pieces");
             return model;
         }
 
@@ -68,12 +96,15 @@ namespace QuadBike
             try
             {
                 float[] c = piece.Corners;
-                var ids = new int[c.Length / 8];
+                var ids = new int[c.Length / ModelFile.Size];
                 for (int i = 0; i < ids.Length; i++)
                 {
-                    int k = i * 8;
+                    int k = i * ModelFile.Size;
+                    // Corners deep inside the quad are a bit gray, which the game treats as less light from the sky.
+                    uint light = (uint)(255f * Math.Max(0f, Math.Min(1f, c[k + 8])));
                     ids[i] = mesh.AddFaceCorner(new Vec3(c[k] * turn + x, c[k + 1] * turn + y, c[k + 2] + z),
-                        new Vec3(c[k + 3] * turn, c[k + 4] * turn, c[k + 5]), new Vec2(c[k + 6], c[k + 7]), 0xFFFFFFFF, handle);
+                        new Vec3(c[k + 3] * turn, c[k + 4] * turn, c[k + 5]), new Vec2(c[k + 6], c[k + 7]),
+                        0xFF000000 | light << 16 | light << 8 | light, handle);
                 }
                 int[] t = piece.Triangles;
                 for (int i = 0; i + 2 < t.Length; i += 3)

@@ -9,7 +9,7 @@ using TaleWorlds.MountAndBlade.View.Tableaus;
 
 namespace QuadBike
 {
-    // The game wants to draw a horse; these step in when that horse is our quad bike.
+    // The game wants to draw a horse, or the horse wants to behave like one. These step in when that horse is our quad bike.
     // A "prefix" runs before the game's own method; returning false means "skip the original, use my answer".
     // If our part fails, the game carries on and shows its horse.
     public static class Patches
@@ -25,6 +25,8 @@ namespace QuadBike
                 typeof(GameEntity), typeof(ItemObject), typeof(ItemObject), typeof(string), typeof(MountVisualCreationOutput).MakeByRefType(), typeof(Agent),
             }), nameof(StandingPrefix), true);
             Patch(harmony, AccessTools.Method(typeof(ItemTableau), "RefreshItemTableau"), nameof(TooltipPostfix), false);
+            Patch(harmony, AccessTools.Method(typeof(CommonAIComponent), "Panic"), nameof(StayPrefix), true);
+            Patch(harmony, AccessTools.Method(typeof(CommonAIComponent), "Retreat"), nameof(StayPrefix), true);
         }
 
         private static void Patch(Harmony harmony, System.Reflection.MethodInfo method, string ours, bool before)
@@ -39,16 +41,22 @@ namespace QuadBike
 
         public static bool IsQuad(ItemObject item) => item?.StringId == Ids.Quad;
 
+        public static bool IsQuad(Agent agent) => agent != null && agent.IsMount && IsQuad(agent.SpawnEquipment?[EquipmentIndex.ArmorItemEndSlot].Item);
+
+        // A horse without a rider panics and gallops off when something hits it. A parked quad bike stays where it is.
+        public static bool StayPrefix(Agent ___Agent) => !IsQuad(___Agent);
+
         // Small item pictures. __0 is the first argument of the game's method, __result the answer we hand back.
         public static bool PicturePrefix(ItemObject __0, ref MetaMesh __result)
         {
-            if (!IsQuad(__0))
+            bool armor = __0?.StringId == Ids.Armor;
+            if (!armor && !IsQuad(__0))
             {
                 return true;
             }
             try
             {
-                __result = Models.Whole();
+                __result = armor ? Models.Part(ModelFile.Plates) : Models.Whole();
                 return false;
             }
             catch (Exception e)
@@ -58,7 +66,7 @@ namespace QuadBike
             }
         }
 
-        // In battles and towns the horse stays invisible and mute. QuadBehavior draws the quad, with moving wheels.
+        // In battles and towns the horse and its armor stay invisible and mute. QuadBehavior draws the quad, with moving wheels.
         public static bool BattlePrefix(MBAgentVisuals agentVisual, ItemObject mountItem)
         {
             if (!IsQuad(mountItem) || !QuadBehavior.CanDraw)
@@ -91,19 +99,31 @@ namespace QuadBike
             }
         }
 
-        // The big turning picture in the item tooltip. The game hangs the model on a horse skeleton there, which only
-        // works for models that bend, so we take the skeleton away and add the quad as a solid object.
+        // The big turning picture in the item tooltip. For a mount, the game hangs the model on a horse skeleton, which only
+        // works for models that bend. For horse armor, it adds a horse that wears it. We clear all that and add our solid model.
         public static void TooltipPostfix(GameEntity ____itemTableauEntity, ItemRosterElement ____itemRosterElement)
         {
-            if (____itemTableauEntity == null || !IsQuad(____itemRosterElement.EquipmentElement.Item))
+            ItemObject item = ____itemRosterElement.EquipmentElement.Item;
+            bool armor = item?.StringId == Ids.Armor;
+            if (____itemTableauEntity == null || (!armor && !IsQuad(item)))
             {
                 return;
             }
             try
             {
-                MetaMesh quad = Models.Whole();
-                ____itemTableauEntity.RemoveSkeleton();
-                ____itemTableauEntity.AddMultiMesh(quad);
+                MetaMesh model = armor ? Models.Part(ModelFile.Plates) : Models.Whole();
+                if (armor)
+                {
+                    for (int i = ____itemTableauEntity.MultiMeshComponentCount - 1; i >= 0; i--)
+                    {
+                        ____itemTableauEntity.RemoveMultiMesh(____itemTableauEntity.GetMetaMesh(i));
+                    }
+                }
+                else
+                {
+                    ____itemTableauEntity.RemoveSkeleton();
+                }
+                ____itemTableauEntity.AddMultiMesh(model);
             }
             catch (Exception e)
             {

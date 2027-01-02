@@ -1,73 +1,30 @@
 using System;
-using System.IO;
 using TaleWorlds.Engine;
-using Path = System.IO.Path;
 
 namespace QuadBike
 {
-    // The materials: what the surfaces look like. We copy one of the game's metal materials and give it our own pictures.
+    // What the surfaces look like: one of the game's own materials, tinted with a color.
+    // (v1.0.0 loaded its own paint pictures while playing. The game drew those black, so now there are none.)
     public static class Paint
     {
         // The first of the game's materials that exists is used.
-        private static readonly string[] Shiny = { "weapon_steel", "crude_iron", "siege_metal" };
-        private static readonly string[] Dull = { "crude_iron", "weapon_iron", "siege_metal" };
+        private static readonly string[] Matte = { "plain_white", "grey" };                       // pure white without shine: shows exactly the tint
+        private static readonly string[] Steel = { "weapon_steel", "weapon_iron", "siege_metal" }; // light gray, polished
+        private static readonly string[] Iron = { "crude_iron", "weapon_iron", "siege_metal" };    // mid gray, dull
 
-        // For the "Simple paint" setting: one plain color per kind, in the order of ModelFile.
-        private static readonly uint[] PlainColors =
+        // In the order of ModelFile: paint, rubber, rim, metal, plastic, seat, silver, lamp, red, orange, black, writing.
+        private static readonly string[][] Materials = { Matte, Matte, Steel, Iron, Matte, Matte, Steel, Matte, Matte, Matte, Matte, Matte };
+        private static readonly uint[] Colors =
         {
-            0xFF6E7A48, 0xFF2A2A29, 0xFF9C9B88, 0xFF45484A, 0xFF383939, 0xFF262627, 0xFFA2A5A6, 0xFFF0F4F6, 0xFFB41E14, 0xFFDC6A18, 0xFF0C0C0C,
+            0x68724A, 0x2A2A29, 0xCECDB4, 0xA8ABAE, 0x38393A, 0x282829, 0xB0B3B4, 0xF0F4F6, 0xB41E14, 0xDC6A18, 0x0F0F0F, 0xD6D8C8,
         };
-
-        private static Material _painted;
-        private static Texture _color, _shine, _flat;
 
         public static void Get(int kind, out Material material, out uint color)
         {
-            if (Settings.Instance?.SimplePaint != true)
-            {
-                material = Painted();
-                float bright = Settings.Instance?.Brightness ?? 1f;
-                uint level = (uint)Math.Max(0f, Math.Min(255f, 255f * bright));
-                color = 0xFF000000 | level << 16 | level << 8 | level;
-                return;
-            }
-            bool dull = kind == ModelFile.Rubber || kind == ModelFile.Plastic || kind == ModelFile.Seat || kind == ModelFile.Paint || kind == ModelFile.Writing;
-            material = Find(dull ? Dull : Shiny);
-            color = PlainColors[kind == ModelFile.Writing ? ModelFile.Paint : kind];
-        }
-
-        public static void Forget() => _painted = null;
-
-        private static Material Painted()
-        {
-            if (_painted != null && _painted.IsValid && Usable(_color) && Usable(_shine) && Usable(_flat))
-            {
-                return _painted;
-            }
-            if (!Usable(_color) || !Usable(_shine) || !Usable(_flat))
-            {
-                _color = Load("quad_color.png");
-                _shine = Load("quad_shine.png");
-                _flat = Load("quad_flat.png");
-            }
-            Material copy = Find(Dull).CreateCopy();
-            copy.SetTexture(Material.MBTextureType.DiffuseMap, _color);
-            copy.SetTexture(Material.MBTextureType.SpecularMap, _shine);
-            copy.SetTexture(Material.MBTextureType.BumpMap, _flat);
-            return _painted = copy;
-        }
-
-        private static bool Usable(Texture texture) => texture != null && texture.IsValid && !texture.IsReleased;
-
-        private static Texture Load(string name)
-        {
-            Texture texture = Texture.CreateFromMemory(File.ReadAllBytes(Path.Combine(Models.Folder, name)));
-            if (texture == null || !texture.IsValid)
-            {
-                throw new InvalidDataException("The game could not read " + name);
-            }
-            texture.Name = Path.GetFileNameWithoutExtension(name);
-            return texture;
+            material = Find(Materials[kind]);
+            float bright = Settings.Instance?.Brightness ?? 1f;
+            uint Level(int shift) => (uint)Math.Min(255f, (Colors[kind] >> shift & 0xFF) * bright) << shift;
+            color = 0xFF000000 | Level(16) | Level(8) | Level(0);
         }
 
         private static Material Find(string[] names)

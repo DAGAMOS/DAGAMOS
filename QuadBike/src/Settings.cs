@@ -14,7 +14,7 @@ namespace QuadBike
         public override string FormatType => "json";
 
         [SettingPropertyButton("Get a quad bike", Content = "Give me one", Order = 0, RequireRestart = false,
-            HintText = "Adds a quad bike to your inventory. Use it on the campaign map.")]
+            HintText = "Adds a quad bike and its armor kit to your inventory. Use it on the campaign map.")]
         [SettingPropertyGroup("Quad Bike", GroupOrder = 0)]
         public Action GiveButton { get; set; } = GiveBehavior.GiveFromMenu;
 
@@ -32,14 +32,9 @@ namespace QuadBike
         [SettingPropertyGroup("Quad Bike", GroupOrder = 0)]
         public float SeatHeight { get; set; } = 0f;
 
-        [SettingPropertyFloatingInteger("Paint brightness", 0.2f, 1f, "0.00", Order = 4, RequireRestart = false,
-            HintText = "Lower this if the quad looks too pale. Shows from the next battle or screen.")]
+        [SettingPropertyFloatingInteger("Paint brightness", 0.3f, 2f, "0.00", Order = 4, RequireRestart = false,
+            HintText = "Makes all colors of the quad darker or lighter. Shows from the next battle or screen.")]
         [SettingPropertyGroup("Quad Bike", GroupOrder = 0)]
         public float Brightness { get; set; } = 1f;
-
-        [SettingPropertyBool("Simple paint", Order = 5, RequireRestart = false,
-            HintText = "Plain colors without writing or shading. Turn this on only if the colors look broken.")]
-        [SettingPropertyGroup("Quad Bike", GroupOrder = 0)]
-        public bool SimplePaint { get; set; } = false;
     }
 }

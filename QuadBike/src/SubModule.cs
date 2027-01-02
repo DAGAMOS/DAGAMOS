@@ -40,7 +40,7 @@ namespace QuadBike
         public override void OnGameEnd(Game game)
         {
             base.OnGameEnd(game);
-            Paint.Forget();
+            Models.Forget();
         }
 
         // A mission is any 3D scene: battle, siege, arena, town.

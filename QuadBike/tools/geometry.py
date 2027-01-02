@@ -20,6 +20,23 @@ def curve(points, steps=6, closed=False):
     return np.array(out if closed else out + [p[-1]])
 
 
+def bent(points, radius=.03, steps=5):
+    """A path of straight lines with rounded corners, like a tube from a pipe bender."""
+    p = np.asarray(points, float)
+    out = [p[0]]
+    for a, b, c in zip(p, p[1:], p[2:]):
+        r = min(radius, np.linalg.norm(b - a) * .48, np.linalg.norm(c - b) * .48)
+        s, e = b + unit(a - b) * r, b + unit(c - b) * r
+        out += [(1 - t) ** 2 * s + 2 * t * (1 - t) * b + t * t * e for t in np.linspace(0, 1, steps)]
+    return np.array(out + [p[-1]])
+
+
+def soften(ring):
+    """Cuts off the corners of a closed outline."""
+    n = np.roll(ring, -1, 0)
+    return np.stack([ring * .72 + n * .28, ring * .28 + n * .72], 1).reshape(-1, 3)
+
+
 class Part:
     """A bag of triangles of one kind (paint, rubber, ...)."""
 
@@ -107,6 +124,18 @@ class Part:
             self.grid(np.array([inner, outer]))
         return self.outward(start)
 
+    def ribbon(self, path, wide, thick):
+        """A flat bar that follows a path in the Y-Z plane, like the uprights of the bull bar."""
+        path = np.asarray(path, float)
+        d = unit(np.gradient(path, axis=0))
+        n, s = np.cross((1, 0, 0), d), np.array((1., 0, 0))
+        return self.loft([np.array([p - s * wide - m * thick, p + s * wide - m * thick, p + s * wide + m * thick, p - s * wide + m * thick]) for p, m in zip(path, n)])
+
+    def slab(self, outline, out):
+        """A flat shape with thickness: an outline, and the same outline moved by "out"."""
+        o = np.asarray(outline, float)
+        return self.loft([o, o + np.asarray(out, float)])
+
     def mirror(self):
         """The same again on the other side."""
         self.tris += [tuple(np.array(p) * (-1, 1, 1) for p in (a, c, b)) for a, b, c in list(self.tris)]
@@ -128,6 +157,24 @@ def superellipse(y, cx, cz, half_w, half_h, power=3.0, n=20):
     c, s = np.cos(a), np.sin(a)
     f = lambda v: np.sign(v) * np.abs(v) ** (2 / power)
     return np.c_[cx - half_w * f(c), np.full(n, y), cz + half_h * f(s)]
+
+
+def sweep(path, columns, rows=26):
+    """Body panels: a side view (Y, Z) is pulled across the bike. Each column is (x, depth, first, last):
+    how far out it is, how far it lies under the line, and which stretch of the line it covers (0 to 1)."""
+    p = np.asarray(path, float)
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    along /= along[-1]
+    d = unit(np.gradient(p, axis=0))
+    inside = np.c_[-d[:, 1], d[:, 0]]
+    out = []
+    for x, depth, first, last in columns:
+        # Only the ends are squeezed to where this column starts and stops, so that the rows of all columns stay side by side.
+        t = np.linspace(0, 1, rows)
+        t = np.where(t < .3, first + t / .3 * (.3 - first), np.where(t > .8, .8 + (t - .8) / .2 * (last - .8), t))
+        q = p + inside * depth
+        out.append(np.c_[np.full(rows, x), np.interp(t, along, q[:, 0]), np.interp(t, along, q[:, 1])])
+    return np.array(out).transpose(1, 0, 2)
 
 
 def smooth_normals(t, crease):

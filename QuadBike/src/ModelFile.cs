@@ -8,16 +8,19 @@ namespace QuadBike
     // This file knows nothing about the game, so tests/ can check it without starting Bannerlord.
     public class ModelFile
     {
-        // The three groups move separately.
-        public const int Body = 0, Steering = 1, Wheel = 2;
+        // The first three groups move separately. The last one is the picture of the armor kit.
+        public const int Body = 0, Steering = 1, Wheel = 2, Plates = 3, Groups = 4;
 
-        // What a piece is made of. Same order as KINDS in tools/quad.py; the last one is the writing on the paint.
+        // What a piece is made of. Same order as KINDS in tools/quad.py; the last one is the stickers.
         public const int Paint = 0, Rubber = 1, Rim = 2, Metal = 3, Plastic = 4, Seat = 5, Silver = 6, Lamp = 7, Red = 8, Orange = 9, Black = 10, Writing = 11;
+
+        // A corner: where it is (3 numbers), which way it faces (3), its spot on the metal picture (2), how much light gets there (1).
+        public const int Size = 9;
 
         public class Piece
         {
             public int Group, Kind;
-            public float[] Corners; // 8 numbers each: position, which way it faces, and its spot on the picture
+            public float[] Corners; // 9 numbers each, see below
             public int[] Triangles; // 3 corner numbers each
         }
 
@@ -43,7 +46,7 @@ namespace QuadBike
                 {
                     var piece = new Piece { Group = file.ReadInt32(), Kind = file.ReadInt32() };
                     int corners = file.ReadInt32(), triangles = file.ReadInt32();
-                    piece.Corners = new float[corners * 8];
+                    piece.Corners = new float[corners * Size];
                     piece.Triangles = new int[triangles * 3];
                     Buffer.BlockCopy(file.ReadBytes(piece.Corners.Length * 4), 0, piece.Corners, 0, piece.Corners.Length * 4);
                     Buffer.BlockCopy(file.ReadBytes(piece.Triangles.Length * 4), 0, piece.Triangles, 0, piece.Triangles.Length * 4);

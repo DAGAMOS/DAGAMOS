@@ -26,11 +26,16 @@ namespace QuadBike
 
         public override void OnAgentBuild(Agent agent, Banner banner)
         {
-            if (_broken || agent == null || !agent.IsMount || !Patches.IsQuad(agent.SpawnEquipment?[EquipmentIndex.ArmorItemEndSlot].Item))
+            if (_broken || !Patches.IsQuad(agent))
             {
                 return;
             }
-            Guard(() => _bikes.Add(new Bike(agent, Mission.Scene)));
+            Guard(() =>
+            {
+                // Take the horse's own ideas away: running off when hit, strolling around, rearing up.
+                agent.SetAgentFlags(agent.GetAgentFlags() & ~(AgentFlag.RunsAwayWhenHit | AgentFlag.CanGetScared | AgentFlag.CanRetreat | AgentFlag.CanWander | AgentFlag.CanRear));
+                _bikes.Add(new Bike(agent, Mission.Scene));
+            });
         }
 
         // Runs after everyone has moved and right before the picture is drawn, so the quad never trails behind its rider.

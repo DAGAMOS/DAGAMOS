@@ -9,18 +9,23 @@ namespace QuadBike
 {
     public static class Ids
     {
-        public const string Quad = "dagamos_quadbike"; // matches the id in ModuleData/quadbike_items.xml
+        // These match the ids in ModuleData/quadbike_items.xml.
+        public const string Quad = "dagamos_quadbike", Armor = "dagamos_quadbike_armor";
     }
 
-    // Puts one quad bike in your inventory, once per campaign.
+    // Puts one quad bike and one armor kit in your inventory, once per campaign.
     public class GiveBehavior : CampaignBehaviorBase
     {
-        private bool _given;
+        private bool _given, _armorGiven;
 
         public override void RegisterEvents() => CampaignEvents.TickEvent.AddNonSerializedListener(this, OnMapTick);
 
         // Remembers in your save file that you already got it.
-        public override void SyncData(IDataStore dataStore) => dataStore.SyncData("dagamos_quadbike_given", ref _given);
+        public override void SyncData(IDataStore dataStore)
+        {
+            dataStore.SyncData("dagamos_quadbike_given", ref _given);
+            dataStore.SyncData("dagamos_quadbike_armor_given", ref _armorGiven); // apart, because the armor came later (v1.1.0)
+        }
 
         // Runs while you are on the campaign map, so your party surely exists by now.
         private void OnMapTick(float dt)
@@ -28,7 +33,12 @@ namespace QuadBike
             if (!_given)
             {
                 _given = true;
-                Give();
+                Give(Ids.Quad, "A quad bike is in your inventory. Put it in your horse slot to ride it.");
+            }
+            if (!_armorGiven)
+            {
+                _armorGiven = true;
+                Give(Ids.Armor, "Quad bike armor is in your inventory. Put it in the horse armor slot. It doesn't show on the quad.");
             }
         }
 
@@ -40,21 +50,22 @@ namespace QuadBike
                 Say("Load a campaign first, then press this on the map.", Colors.Yellow);
                 return;
             }
-            Give();
+            Give(Ids.Quad, "A quad bike was added to your inventory.");
+            Give(Ids.Armor, "Quad bike armor was added to your inventory.");
         }
 
-        private static void Give()
+        private static void Give(string id, string message)
         {
             try
             {
-                var quad = MBObjectManager.Instance.GetObject<ItemObject>(Ids.Quad);
-                if (quad == null)
+                var item = MBObjectManager.Instance.GetObject<ItemObject>(id);
+                if (item == null)
                 {
                     Say("Quad bike: the item didn't load. Check that the mod is ticked in the launcher.", Colors.Red);
                     return;
                 }
-                MobileParty.MainParty.ItemRoster.AddToCounts(quad, 1);
-                Say("A quad bike is in your inventory. Put it in your horse slot to ride it.", Colors.Green);
+                MobileParty.MainParty.ItemRoster.AddToCounts(item, 1);
+                Say(message, Colors.Green);
             }
             catch (Exception e)
             {
