@@ -37,6 +37,7 @@ namespace HomingProjectiles
                 Try("Teleport", () => TeleportCheat.Apply(_harmony));
             }
             Try("Free smithing", () => SmithingCheat.Apply(_harmony));
+            Try("No childbirth death", () => ChildbirthCheat.Apply(_harmony));
             Try("Pose check", PoseCheck.Run);
             _gameLoaded = true;
         }

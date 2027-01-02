@@ -11,6 +11,7 @@ A Bannerlord cheat mod. Everything has its own switch under **Options > Mod Opti
   Clicking a town, castle or village takes you to its entrance. It refuses places your party can't stand,
   and doesn't work in a menu, battle or siege. It replaces the game's Ctrl+click parley on settlements;
   parley with parties on the map still works.
+- **No death in childbirth**: mothers never die while giving birth, anywhere in the world. Stillbirths can still happen.
 
 ## Unlimited projectiles
 Your arrows, bolts and thrown weapons refill after every shot, in any battle or arena. Only affects you.
@@ -40,7 +41,8 @@ Catapult and ballista shots are left alone.
 - `src/AddCheat.cs`: Ctrl+K in the inventory and party screens.
 - `src/TeleportCheat.cs`: Ctrl+click on the campaign map.
 - `src/UnlimitedAmmoBehavior.cs`: refills your ammo after each shot.
-- `src/PoseCheck.cs`: when a campaign loads, corrects the game's animation list if it was filled too early (a possible cause of characters lying sideways in the menus).
+- `src/PoseCheck.cs`: when a campaign loads, corrects the game's animation list if it was filled too early (this makes characters lie sideways in the menus).
+- `src/ChildbirthCheat.cs`: stops deaths whose reason is childbirth.
 - `src/Keys.cs`: keyboard helpers.
 - `src/HomingBehavior.cs`: every frame, picks a target for each projectile in the air and turns it that way.
 - `src/HomingMath.cs`: the geometry: leading a moving target, turning by a limited angle, scoring targets.

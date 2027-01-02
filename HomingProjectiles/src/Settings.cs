@@ -48,6 +48,11 @@ namespace HomingProjectiles
         [SettingPropertyGroup("Campaign cheats", GroupOrder = 0)]
         public Dropdown<string> AddKey { get; set; } = new Dropdown<string>(AddKeyNames, AddKeyNames.IndexOf("K"));
 
+        [SettingPropertyBool("No death in childbirth", Order = 6, RequireRestart = false,
+            HintText = "Mothers never die while giving birth, anywhere in the world. Stillbirths can still happen.")]
+        [SettingPropertyGroup("Campaign cheats", GroupOrder = 0)]
+        public bool NoChildbirthDeath { get; set; } = true;
+
         // ----- Battle cheats -----
 
         [SettingPropertyBool("Unlimited projectiles", Order = 0, RequireRestart = false,
