@@ -11,7 +11,9 @@ using System.IO;
 using System.Linq;
 using AIInfluence.Modding;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.Settlements.Locations;
 using TaleWorlds.ModuleManager;
 
 namespace PlayerReplyOptions
@@ -99,6 +101,9 @@ namespace PlayerReplyOptions
             }
             else s.Add("Out in the open countryside");
 
+            string spot = DescribeSpot(settlement);
+            if (spot != null) s.Add(spot);
+
             s.Insert(0, DescribeTime());
             s.Add(place == TalkPlace.SceneCircle ? "talking face to face in the street or hall" : "talking in a private conversation");
 
@@ -115,6 +120,78 @@ namespace PlayerReplyOptions
             if (others.Count > 0) s.Add("also listening: " + string.Join(", ", others));
 
             return string.Join("; ", s) + ".";
+        }
+
+        // ---------- Exact spot: tavern, keep, streets, field, ship... ----------
+        private static string DescribeSpot(Settlement settlement)
+        {
+            MobileParty party = MobileParty.MainParty;
+            if (party != null && (party.IsCurrentlyAtSea || party.IsInRaftState))
+                return "Location: at sea, aboard ship";
+
+            Location loc = null;
+            try { loc = CampaignMission.Current?.Location; } catch (Exception) { }
+            if (loc != null)
+            {
+                switch (loc.StringId)
+                {
+                    case "tavern": return "Location: inside the tavern (drink, music, common folk and travelers around)";
+                    case "lordshall": return "Location: inside the lord's hall of the keep (formal, nobles and guards present)";
+                    case "arena": return "Location: at the arena";
+                    case "prison": return "Location: in the dungeon";
+                    case "center":
+                        if (settlement != null && settlement.IsCastle) return "Location: in the castle courtyard";
+                        if (settlement != null && settlement.IsVillage) return "Location: in the village square";
+                        return "Location: out in the town streets";
+                    case "village_center": return "Location: in the village square";
+                    case "port": return "Location: at the port, by the ships";
+                    default:
+                        string name = loc.Name?.ToString();
+                        return string.IsNullOrEmpty(name) ? null : "Location: " + name;
+                }
+            }
+
+            if (settlement == null)
+                return party?.IsCurrentlyAtSea == true ? "Location: at sea, aboard ship"
+                     : "Location: out in the field, met on the road or in camp";
+            return null;   // in a settlement but talking from the menu: the settlement line says enough
+        }
+
+        // ---------- How long since they last talked ----------
+        // AI Influence may already count the conversation happening now, so we remember what it said
+        // the first time we looked at this person in this conversation.
+        private static readonly Dictionary<string, (double seenAt, double lastDay)> LastTalkCache =
+            new Dictionary<string, (double, double)>();
+
+        public static string DescribeLastTalk(Hero npc, NpcKnowledge knowledge, bool isNewConversation)
+        {
+            if (npc == null || !SafeReady()) return null;
+            double now = CampaignTime.Now.ToDays;
+            double last = -1;
+            try
+            {
+                NpcBond bond = AIInfluenceApi.Npcs.GetRelations(npc.StringId)?.With("main_hero");
+                if (bond != null && bond.LastTalkDay >= 0) last = bond.LastTalkDay;
+                if (last < 0 && knowledge != null && knowledge.LastConversationDay >= 0) last = knowledge.LastConversationDay;
+            }
+            catch (Exception) { }
+
+            // Reuse what we saw at the start of this conversation (within the last few hours of game time).
+            if (!isNewConversation && LastTalkCache.TryGetValue(npc.StringId, out var seen) && now - seen.seenAt < 0.25)
+                last = seen.lastDay;
+            else
+                LastTalkCache[npc.StringId] = (now, last);
+
+            if (last < 0) return "They have never talked before.";
+            double days = now - last;
+            string ago =
+                days < 0.5 ? "earlier today" :
+                days < 1.5 ? "yesterday" :
+                days < 14 ? $"{(int)Math.Round(days)} days ago" :
+                days < 60 ? $"about {(int)Math.Round(days / 7)} weeks ago" :
+                days < 365 ? $"about {(int)Math.Round(days / 30)} months ago" :
+                $"over {(int)(days / 84)} years ago";   // a Bannerlord year is 84 days
+            return $"Last time they talked before this conversation: {ago}.";
         }
 
         // ---------- Time ----------

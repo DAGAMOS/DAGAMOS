@@ -59,6 +59,7 @@ namespace PlayerReplyOptions
         private static TalkTarget _lastSpeaker;
 
         private float _heartbeatTimer;
+        private bool _wasInConversation;
 
         // Where the panel was opened, so we can close it when you leave.
         private static Mission _openedInMission;
@@ -121,6 +122,16 @@ namespace PlayerReplyOptions
                 if (_layer.ViewModel.IsVisible && _layer.ViewModel.CanGenerate)
                     Generate();
             }
+
+            // When a conversation window opens, note when you last talked to this person, before
+            // AI Influence counts the new talk (used for "last time they talked: 12 days ago").
+            bool inConv = Campaign.Current?.ConversationManager?.IsConversationInProgress ?? false;
+            if (inConv && !_wasInConversation)
+            {
+                try { ContextBuilder.DescribeLastTalk(Campaign.Current.ConversationManager.OneToOneConversationHero, null, isNewConversation: true); }
+                catch (Exception) { }
+            }
+            _wasInConversation = inConv;
 
             // Close the panel by itself when the conversation or scene it belongs to is over.
             if (_layer != null && _layer.ViewModel.IsVisible && ContextEnded())

@@ -33,6 +33,7 @@ namespace PlayerReplyOptions
         public string SceneContext;    // where, when, who else is there
         public string EventsContext;   // news, recent events, mood, trust
         public string Guidance;        // your own direction typed in the panel
+        public string LastTalk;        // "Last time they talked before this conversation: 12 days ago."
 
         // Conversation starters (no NPC line to answer yet).
         public bool IsStarter;
@@ -89,6 +90,7 @@ namespace PlayerReplyOptions
                 snap.SceneContext = ContextBuilder.DescribeScene(line.SettlementId, line.Place, line.ListenerHeroIds, npcHero);
             if (Settings.Current.IncludeEvents)
                 snap.EventsContext = ContextBuilder.DescribeEvents(npcHero, npc);
+            snap.LastTalk = ContextBuilder.DescribeLastTalk(npcHero, npc, isNewConversation: false);
 
             if (history == null || history.Count == 0) history = ourOwnLog;
             snap.RecentLines = history.Skip(Math.Max(0, history.Count - HistoryLines)).ToList();
@@ -137,6 +139,7 @@ namespace PlayerReplyOptions
                 catch (Exception) { }
                 if (Settings.Current.IncludeEvents)
                     snap.EventsContext = ContextBuilder.DescribeEvents(h, npc);
+                snap.LastTalk = ContextBuilder.DescribeLastTalk(h, npc, isNewConversation: false);
 
                 // Have we really talked before? Ask AI Influence how many talks it counted with the player.
                 // (The game's own "has met" flag turns on the moment a conversation opens, so it can't be trusted here.)
@@ -209,6 +212,10 @@ namespace PlayerReplyOptions
                 "- Use the scene, the news and events, and the player's description when they are relevant " +
                 "(for example: mention the war, the siege, a recent battle, the NPC's mood). Don't force them in.\n" +
                 "- Respect the time of day: no 'good morning' at night, and late at night people are tired or wary.\n" +
+                "- Fit the place: rowdy and casual in a tavern, formal in a lord's hall, guarded on the road, " +
+                "practical at sea aboard ship.\n" +
+                "- Fit how long it has been since they last talked: a long absence can be acknowledged, " +
+                "a talk earlier today can be picked up directly.\n" +
 
                 "- 'tone' is a 1 to 2 word label in the same language, like \"Honorable\" or \"Cunning\".\n" +
                 "Answer with ONLY this JSON and nothing else:\n" +
@@ -221,6 +228,7 @@ namespace PlayerReplyOptions
             if (!string.IsNullOrWhiteSpace(s.NpcPersonality))
                 user.AppendLine($"{s.NpcName}'s personality: {Trim(s.NpcPersonality, 600)}");
             if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene and time of day: {s.SceneContext}");
+            if (!string.IsNullOrWhiteSpace(s.LastTalk)) user.AppendLine(s.LastTalk);
             if (!string.IsNullOrWhiteSpace(s.EventsContext)) user.AppendLine($"What {s.NpcName} knows and feels:\n{s.EventsContext}");
             if (s.RecentLines.Count > 0)
             {
@@ -258,6 +266,10 @@ namespace PlayerReplyOptions
                 "- Use the scene, the news and events, and the player's description when they are relevant " +
                 "(for example: mention the war, the siege, a recent battle, the NPC's mood). Don't force them in.\n" +
                 "- Respect the time of day: no 'good morning' at night, and late at night people are tired or wary.\n" +
+                "- Fit the place: rowdy and casual in a tavern, formal in a lord's hall, guarded on the road, " +
+                "practical at sea aboard ship.\n" +
+                "- Fit how long it has been since they last talked: a long absence can be acknowledged, " +
+                "a talk earlier today can be picked up directly.\n" +
 
                 "- Make the first opener fit the player's personality traits most closely; make the others clearly different " +
                 "in intent and tone. Avoid near-duplicates.\n" +
@@ -275,6 +287,7 @@ namespace PlayerReplyOptions
             if (!string.IsNullOrWhiteSpace(s.NpcPersonality))
                 user.AppendLine($"Their personality: {Trim(s.NpcPersonality, 600)}");
             if (!string.IsNullOrWhiteSpace(s.SceneContext)) user.AppendLine($"Scene and time of day: {s.SceneContext}");
+            if (!string.IsNullOrWhiteSpace(s.LastTalk)) user.AppendLine(s.LastTalk);
             if (!string.IsNullOrWhiteSpace(s.EventsContext)) user.AppendLine($"What {s.NpcName} knows and feels:\n{s.EventsContext}");
             if (resume)
             {
