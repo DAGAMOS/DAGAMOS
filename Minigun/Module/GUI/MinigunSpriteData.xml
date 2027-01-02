@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small picture of the logo in the banner editor's icon list. Its name must be the icon's id. -->
+<SpriteData>
+  <SpriteCategories>
+    <SpriteCategory>
+      <Name>ui_dagamos_logo</Name>
+      <AlwaysLoad />
+      <SpriteSheetCount>1</SpriteSheetCount>
+      <SpriteSheetSize ID="1" Width="256" Height="256" />
+    </SpriteCategory>
+  </SpriteCategories>
+  <SpriteParts>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>910501</Name>
+      <Width>256</Width>
+      <Height>256</Height>
+      <SheetX>0</SheetX>
+      <SheetY>0</SheetY>
+      <CategoryName>ui_dagamos_logo</CategoryName>
+    </SpritePart>
+  </SpriteParts>
+  <Sprites>
+    <GenericSprite>
+      <Name>910501</Name>
+      <SpritePartName>910501</SpritePartName>
+    </GenericSprite>
+  </Sprites>
+</SpriteData>
