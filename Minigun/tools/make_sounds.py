@@ -1,4 +1,4 @@
-"""Makes the three minigun sounds from scratch (no recordings). Run: python3 make_sounds.py <output folder>"""
+"""Makes the minigun sounds from scratch (no recordings). Run: python3 make_sounds.py <output folder>"""
 import sys, wave
 import numpy as np
 
@@ -31,11 +31,24 @@ def whir(f0, f1, length, fade):
     edge = np.minimum(1, np.minimum(t / 0.03, (length - t) / 0.08))
     return (tone + hiss) * edge * fade(k)
 
+def casings(length, count):  # brass shells tinkling on the ground
+    x = np.zeros(int(RATE * length))
+    for at in rng.uniform(0.05, length - 0.2, count):
+        t = np.arange(int(RATE * 0.12)) / RATE
+        f = rng.uniform(3200, 6500)
+        ting = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.53 * t)) * np.exp(-t * 55)
+        i = int(RATE * at)
+        x[i:i + t.size] += ting * rng.uniform(0.2, 1.0)
+    return x
+
 # 0.2 seconds of shooting at 25 a second, plus the tail of the last shot. Played every 0.2 s it is one long roar.
-burst = np.zeros(int(RATE * 0.42))
-for i in range(5):
-    s = shot(); at = int(RATE * 0.04 * i)
-    burst[at:at + s.size] += s
-save("minigun_burst.wav", np.tanh(burst * 0.5))
-save("minigun_spin_up.wav", whir(60, 340, 0.6, lambda k: 0.3 + 0.7 * k), 0.45)
-save("minigun_spin_down.wav", whir(340, 50, 1.0, lambda k: (1 - k) ** 1.2), 0.45)
+for take in (1, 2, 3):
+    burst = np.zeros(int(RATE * 0.42))
+    for i in range(5):
+        s = shot(); at = int(RATE * 0.04 * i)
+        burst[at:at + s.size] += s
+    save(f"minigun_burst_{take}.wav", np.tanh((burst + casings(0.42, 4) * 0.12) * 0.5))
+save("minigun_shot.wav", np.tanh(shot(0.35) * 0.8))
+save("minigun_spin_up.wav", whir(60, 340, 0.6, lambda k: 0.3 + 0.7 * k), 0.6)
+down = whir(340, 50, 1.0, lambda k: (1 - k) ** 1.2)
+save("minigun_spin_down.wav", down / np.abs(down).max() + casings(1.0, 12) * 0.35, 0.6)

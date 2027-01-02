@@ -36,7 +36,7 @@ namespace Minigun
         private bool _firing;        // the trigger is held
         private float _spin, _angle; // barrel speed and position
         private float _nextSound, _nextSparks;
-        private int _soundUp, _soundBurst, _soundDown;
+        private int _soundUp, _soundBurst, _soundShot, _soundDown;
         private bool _broken;        // set after an error, so a bug can't ruin your battle
 
         public override void AfterStart()
@@ -45,6 +45,7 @@ namespace Minigun
             _bullet = MBObjectManager.Instance.GetObject<ItemObject>(Ids.Bullet);
             _soundUp = SoundEvent.GetEventIdFromString("minigun/spin_up");
             _soundBurst = SoundEvent.GetEventIdFromString("minigun/burst");
+            _soundShot = SoundEvent.GetEventIdFromString("minigun/shot");
             _soundDown = SoundEvent.GetEventIdFromString("minigun/spin_down");
         }
 
@@ -120,14 +121,18 @@ namespace Minigun
             Effects(player, muzzle, direction, settings, ref _nextSound, ref _nextSparks);
         }
 
-        // ----- Companions -----
+        // ----- Normal shots, and companions -----
 
         // The game calls this whenever someone fires a normal shot. (Our own stream doesn't trigger it.)
         public override void OnAgentShootMissile(Agent shooterAgent, EquipmentIndex weaponIndex, Vec3 position,
             Vec3 velocity, Mat3 orientation, bool hasRigidBody, int forcedMissileIndex)
         {
-            if (_broken || shooterAgent == null || shooterAgent.Controller != AgentControllerType.AI
-                || shooterAgent.Equipment[weaponIndex].Item?.StringId != Ids.Gun)
+            if (shooterAgent == null || shooterAgent.Equipment[weaponIndex].Item?.StringId != Ids.Gun)
+            {
+                return;
+            }
+            Play(_soundShot, shooterAgent);
+            if (_broken || _bullet == null || shooterAgent.Controller != AgentControllerType.AI)
             {
                 return;
             }
@@ -233,7 +238,7 @@ namespace Minigun
         {
             if (sound >= 0)
             {
-                Mission.MakeSound(sound, agent.GetEyeGlobalPosition(), false, true, agent.Index, -1);
+                Mission.MakeSound(sound, agent.GetEyeGlobalPosition(), false, true, -1, -1);
             }
         }
 

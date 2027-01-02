@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/FireClock.cs;../src/Shape.cs;../src/Models.cs" />
+    <None Include="../Module/ModuleData/minigun_items.xml" Link="minigun_items.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

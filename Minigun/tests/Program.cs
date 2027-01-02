@@ -43,4 +43,10 @@ foreach (var (name, shapes) in new[] { ("gun", Models.Gun()), ("ammo", Models.Am
         File.WriteAllLines(Path.Combine(args[0], name + ".txt"), shapes.SelectMany((s, k) => s.Corners.Select(c =>
             FormattableString.Invariant($"{c.X} {c.Y + (name == "gun" && k == Models.BarrelsIndex ? Models.BarrelAxisY : 0)} {c.Z} {s.Color}"))));
 }
+// The game crashes on a weapon without holsters, even a bullet that is never worn. That broke autofire in v1.0.0.
+var items = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory, "minigun_items.xml")).Root!.Elements("Item").ToList();
+foreach (var item in items)
+    Check($"{item.Attribute("id")!.Value} has item_holsters", !string.IsNullOrEmpty(item.Attribute("item_holsters")?.Value));
+foreach (var item in items.Where(i => i.Attribute("Type")!.Value == "Bolts"))
+    Check($"{item.Attribute("id")!.Value} goes through people", item.Descendants("WeaponFlags").Single().Attribute("MultiplePenetration")?.Value == "true");
 return failed;

@@ -7,6 +7,8 @@ you are on the campaign map. Equip both, then **hold attack** to fire and let go
 
 - Rapid fire follows the crosshair, on foot or mounted. 1000 rounds per ammo box, refilled for every battle.
 - Letting go fires one last normal shot. After 20 of those the game plays a reload.
+- Bullets go through people: up to 3, and can still hit a 4th. Hard hits go through shields too. Walls stop them.
+- Sounds: barrels spinning up and down, the firing roar, single shots and falling shells.
 - It counts as a crossbow: same skill, same animations. Ordinary bolts work as ammo too.
 - Companions can carry one. Each of their shots becomes a 12-bullet burst.
 - Not sold in shops. **Options > Mod Options > Minigun** has a button for more, plus bullets per second,
