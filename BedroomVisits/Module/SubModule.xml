@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The game reads this file to learn about our mod: its name, what it needs, and which DLL to load. -->
+<Module>
+  <Name value="Bedroom Visits" />
+  <Id value="BedroomVisits" />
+  <Version value="v1.0.0" />
+  <DefaultModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <ModuleType value="Community" />
+  <DependedModules>
+    <DependedModule Id="Native" />
+    <DependedModule Id="SandBoxCore" />
+    <DependedModule Id="Sandbox" />
+    <!-- MCM: our settings page in Mod Options -->
+    <DependedModule Id="Bannerlord.MBOptionScreen" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="Bannerlord.MBOptionScreen" order="LoadBeforeThis" />
+    <!-- Used when they are there, not required. -->
+    <DependedModuleMetadata id="NavalDLC" order="LoadBeforeThis" optional="true" />
+    <DependedModuleMetadata id="AIInfluence" order="LoadBeforeThis" optional="true" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="BedroomVisits" />
+      <DLLName value="BedroomVisits.dll" />
+      <SubModuleClassType value="BedroomVisits.SubModule" />
+      <Tags />
+    </SubModule>
+  </SubModules>
+</Module>
