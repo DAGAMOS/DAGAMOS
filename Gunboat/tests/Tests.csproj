@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks the model file, the driving, the aiming and the data files without the game. Run with: dotnet run -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/ModelFile.cs;../src/Driving.cs;../src/Gunnery.cs;../src/Ids.cs" />
+    <None Include="../Module/**" LinkBase="Module" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
