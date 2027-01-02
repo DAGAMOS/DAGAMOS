@@ -28,6 +28,21 @@ namespace Minigun
         [SettingPropertyGroup("Breaching gear", GroupOrder = 1)]
         public Action SidearmsButton { get; set; } = GiveBehavior.SidearmsFromMenu;
 
+        [SettingPropertyButton("Get the MK-IV standard", Content = "Give me one", Order = 0, RequireRestart = false,
+            HintText = "Adds the banner to your inventory. Use it on the campaign map.")]
+        [SettingPropertyGroup("MK-IV standard", GroupOrder = 2)]
+        public Action BannerButton { get; set; } = GiveBehavior.BannerFromMenu;
+
+        [SettingPropertyInteger("Movement speed bonus", 0, 100, "0'%'", Order = 1, RequireRestart = false,
+            HintText = "How much faster troops in the banner's formation move, horses too. Counts from the next battle.")]
+        [SettingPropertyGroup("MK-IV standard", GroupOrder = 2)]
+        public int BannerSpeed { get; set; } = 30;
+
+        [SettingPropertyInteger("Reload and fire rate bonus", 0, 100, "0'%'", Order = 2, RequireRestart = false,
+            HintText = "How much faster troops in the banner's formation reload, draw bows and throw. Speeds up the minigun too. Counts from the next battle.")]
+        [SettingPropertyGroup("MK-IV standard", GroupOrder = 2)]
+        public int BannerReload { get; set; } = 30;
+
         [SettingPropertyInteger("Bullets per second", 5, 60, "0", Order = 1, RequireRestart = false,
             HintText = "How fast it fires once the barrels are spinning.")]
         [SettingPropertyGroup("Minigun", GroupOrder = 0)]

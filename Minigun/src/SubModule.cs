@@ -15,7 +15,7 @@ namespace Minigun
 
         private bool _patched;
 
-        // Harmony lets a mod run its own code before one of the game's methods. We use it only for the 3D models.
+        // Harmony lets a mod run its own code before one of the game's methods. We use it for the 3D models and the banner's bonus.
         protected override void OnBeforeInitialModuleScreenSetAsRoot()
         {
             base.OnBeforeInitialModuleScreenSetAsRoot();
@@ -26,6 +26,7 @@ namespace Minigun
             _patched = true;
             var harmony = new Harmony("dagamos.minigun");
             Try("Minigun model", () => MeshPatches.Apply(harmony));
+            Try("MK-IV standard", () => BannerBonus.Apply(harmony));
         }
 
         protected override void OnGameStart(Game game, IGameStarter gameStarter)
@@ -48,6 +49,7 @@ namespace Minigun
         {
             base.OnGameInitializationFinished(game);
             Try("Weapon stats", GearStats.Apply);
+            Try("MK-IV standard", BannerBonus.Describe);
         }
 
         // A mission is any 3D scene: battle, siege, arena, town.
@@ -55,6 +57,7 @@ namespace Minigun
         {
             base.OnMissionBehaviorInitialize(mission);
             Try("Weapon stats", GearStats.Apply);
+            Try("MK-IV standard", BannerBonus.Describe);
             mission.AddMissionBehavior(new MinigunBehavior());
         }
 

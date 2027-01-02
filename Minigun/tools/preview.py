@@ -1,6 +1,6 @@
 """Draws the gun and the drum with fake metal reflections. Needs numpy and Pillow.
 Run `dotnet run <folder>` in tests/ first, then: python3 preview.py <folder> <picture.png>
-Add the word "breaching" at the end to draw the hammer and the shield."""
+Add the word "breaching" at the end to draw the hammer and the shield, "weapons" for the sidearms, "banner" for the banner."""
 import sys
 import numpy as np
 from PIL import Image
@@ -46,8 +46,11 @@ def draw(model, eye, up, width, height, scale, center, studio=False):
         if studio:  # hold the lamp above the camera, however the thing is turned
             seen = seen @ R.T @ np.array([[1, 0, 0], [0, .80, -.60], [0, .60, .80]]).T + [0, .25, 0]
             seen[:, 1] = np.clip(seen @ [0, .5, .9], -1, 1)
-        light = surroundings(seen, 0.4 if ro else 0.05)
-        depth[box][m] = z[m]; img[box][m] = np.clip(c * light[:, None] * (0.8 if ro else 1.35), 0, 1)
+        if ro == 2:  # cloth: no reflections, just brighter where it faces the lamp
+            light, strength = 0.35 + 0.75 * np.clip((nn @ R.T) @ [-.35, .45, .82], 0, 1), 1.1
+        else:
+            light, strength = surroundings(seen, 0.4 if ro else 0.05), 0.8 if ro else 1.35
+        depth[box][m] = z[m]; img[box][m] = np.clip(c * light[:, None] * strength, 0, 1)
     return (img.reshape(height, S, width, S, 3).mean((1, 3)) * 255).astype(np.uint8)
 
 if len(sys.argv) > 3 and sys.argv[3] == "weapons":  # the sword, knife, tomahawk and pistol
@@ -62,6 +65,15 @@ if len(sys.argv) > 3 and sys.argv[3] == "weapons":  # the sword, knife, tomahawk
     m = np.array([0, .03, .06])
     c = row(pic(pistol, [1, 0, 0], [0, 1, 0], 520, 440, 1750, m), pic(pistol, [-1, .35, .8], [0, 1, 0], 520, 440, 1750, m), pic(hawk, side, [0, 0, 1], 260, 440, 950, np.array([0, 0, .08])), pic(pouch, [.5, 1, .5], [0, 0, 1], 300, 440, 1700, np.array([0, 0, 0])))
     Image.fromarray(np.vstack([a, b, c])).save(sys.argv[2])
+    sys.exit()
+if len(sys.argv) > 3 and sys.argv[3] == "banner":
+    def pic(*a): return draw(load("banner"), *a, studio=True)
+    up = [0, 0, 1]
+    a = pic([0, 1, 0], up, 480, 900, 200, np.array([0, 0, 2.18]))
+    b = pic([-.6, 1, .1], up, 420, 900, 200, np.array([0, 0, 2.18]))
+    c = pic([0, -1, 0], up, 420, 900, 200, np.array([0, 0, 2.18]))
+    d = np.vstack([pic([.5, 1, .25], up, 640, 520, 620, np.array([0, 0, 4.03])), np.hstack([pic([.5, 1, .2], up, 320, 380, 900, np.array([0, 0, .95])), pic([.5, 1, .2], up, 320, 380, 1100, np.array([0, 0, .16]))])])
+    Image.fromarray(np.hstack([a, b, c, d])).save(sys.argv[2])
     sys.exit()
 if len(sys.argv) > 3:  # the breaching gear instead
     hammer, shield = load("hammer"), load("shield")

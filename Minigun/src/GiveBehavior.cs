@@ -20,12 +20,13 @@ namespace Minigun
         public const string Knife = "dagamos_combat_knife";
         public const string Pistol = "dagamos_pistol";
         public const string Magazines = "dagamos_pistol_ammo";
+        public const string Banner = "dagamos_mkiv_banner";
     }
 
     // Puts one of each item in your inventory, once per campaign.
     public class GiveBehavior : CampaignBehaviorBase
     {
-        private bool _given, _givenBreaching, _givenSidearms;
+        private bool _given, _givenBreaching, _givenSidearms, _givenBanner;
 
         public override void RegisterEvents() => CampaignEvents.TickEvent.AddNonSerializedListener(this, OnMapTick);
 
@@ -35,6 +36,7 @@ namespace Minigun
             dataStore.SyncData("dagamos_minigun_given", ref _given);
             dataStore.SyncData("dagamos_breaching_given", ref _givenBreaching);
             dataStore.SyncData("dagamos_sidearms_given", ref _givenSidearms);
+            dataStore.SyncData("dagamos_banner_given", ref _givenBanner);
         }
 
         // Runs while you are on the campaign map, so your party surely exists by now.
@@ -55,6 +57,11 @@ namespace Minigun
                 _givenSidearms = true;
                 GiveSidearms();
             }
+            if (!_givenBanner)
+            {
+                _givenBanner = true;
+                GiveBanner();
+            }
         }
 
         // The buttons on the settings page.
@@ -63,6 +70,8 @@ namespace Minigun
         public static void BreachingFromMenu() => FromMenu(GiveBreaching);
 
         public static void SidearmsFromMenu() => FromMenu(GiveSidearms);
+
+        public static void BannerFromMenu() => FromMenu(GiveBanner);
 
         private static void FromMenu(Action give)
         {
@@ -83,6 +92,9 @@ namespace Minigun
         private static void GiveSidearms() =>
             Give("Tomahawks, a breaching sword, a combat knife, a pistol and magazines are in your inventory.",
                 Ids.Tomahawk, Ids.Sword, Ids.Knife, Ids.Pistol, Ids.Magazines);
+
+        private static void GiveBanner() =>
+            Give("The MK-IV standard is in your inventory. Put it in the banner slot of whoever leads a formation.", Ids.Banner);
 
         private static void Give(string message, params string[] ids)
         {

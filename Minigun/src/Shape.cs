@@ -21,6 +21,7 @@ namespace Minigun
         public uint Color = 0xFFFFFFFF;                            // color of the whole shape
         public bool Glows;                                         // made of light instead of metal
         public bool Rough;                                         // dull instead of polished
+        public bool Cloth;                                         // woven instead of metal
         public bool Spins;                                         // turns with the minigun's barrels
 
         private const float TexturesPerMeter = 2f;
@@ -291,6 +292,42 @@ namespace Minigun
                 int[] a = rim[i], b = rim[(i + 1) % rim.Count];
                 Flat(P(a[0], a[1], 1), P(a[0], a[1], -1), P(b[0], b[1], -1));
                 Flat(P(a[0], a[1], 1), P(b[0], b[1], -1), P(b[0], b[1], 1));
+            }
+            return this;
+        }
+
+        // A piece of cloth: a grid of points, bent any way you like, with a color for each square.
+        // "where" gives a point's X, Y, Z; the front is the side you see it from when columns go right and rows go down.
+        public Shape Sheet(int columns, int rows, float thick, Func<int, int, float[]> where, Func<int, int, uint> color)
+        {
+            // Which way the cloth faces at a point, from its neighbors. This makes the folds look soft.
+            float[] Facing(int c, int r)
+            {
+                float[] a = where(Math.Max(0, c - 1), r), b = where(Math.Min(columns - 1, c + 1), r);
+                float[] d = where(c, Math.Min(rows - 1, r + 1)), e = where(c, Math.Max(0, r - 1));
+                float[] n = Cross(new[] { b[0] - a[0], b[1] - a[1], b[2] - a[2] }, new[] { e[0] - d[0], e[1] - d[1], e[2] - d[2] });
+                return Unit(n[0], n[1], n[2]);
+            }
+            Corner Point(int c, int r, int side, uint tint)
+            {
+                float[] p = where(c, r), n = Facing(c, r);
+                float h = side * thick / 2;
+                Corner k = Make(p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h, side * n[0], side * n[1], side * n[2], p[0], p[2]);
+                k.Tint = tint;
+                return k;
+            }
+            for (int r = 0; r + 1 < rows; r++)
+            {
+                for (int c = 0; c + 1 < columns; c++)
+                {
+                    uint tint = color(c, r);
+                    foreach (int side in new[] { 1, -1 })
+                    {
+                        Corner a = Point(c, r, side, tint), b = Point(c, r + 1, side, tint), d = Point(c + 1, r + 1, side, tint), e = Point(c + 1, r, side, tint);
+                        Triangle(a, side > 0 ? b : d, side > 0 ? d : b);
+                        Triangle(a, side > 0 ? d : e, side > 0 ? e : d);
+                    }
+                }
             }
             return this;
         }

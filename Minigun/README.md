@@ -37,6 +37,14 @@ One of each per campaign; the settings page has a button for more.
 - **Tactical Combat Pistol** and **Pistol Magazines**: civilian too. One shot per click, 17 per magazine, 170 rounds. It uses the
   Crossbow skill and animations, so you hold it with both hands and the reload looks like a crossbow's.
 
+## MK-IV standard
+
+![The banner](preview-banner.png)
+
+A real banner item: a steel holder with a blank cloth. Put it in the banner slot of whoever leads a formation (you or a companion).
+While someone in that formation carries it, its troops get **+30% reload speed and rate of fire** and **+30% movement speed**, horses too.
+Both numbers can be changed in Mod Options > Minigun. Lords never get this banner.
+
 ## The logo
 The banner editor has a new **MK-V** icon group with the wheel emblem. It is a normal banner icon: pick its colors, size and outline.
 Before removing the mod, pick another icon and save, because banners that use it need the mod.
@@ -51,7 +59,8 @@ Mount & Blade II: Bannerlord 1.5.7, Harmony, ButterLib, UIExtenderEx and Mod Con
 - `src/MinigunBehavior.cs`: the rapid fire: aiming, bullets, sounds, sparks, spinning barrels.
 - `src/FireClock.cs`: how many bullets are due each frame.
 - `src/Shape.cs`, `src/Models.cs`: the 3D models, built from round parts, boxes and bars in code.
-- `src/BreachingModels.cs`, `src/BladeModels.cs`, `src/PistolModels.cs`: the other weapons' models.
+- `src/BreachingModels.cs`, `src/BladeModels.cs`, `src/PistolModels.cs`, `src/BannerModels.cs`: the other models.
+- `src/BannerBonus.cs`: what the banner does for troops.
 - `src/GearBalance.cs`, `src/GearStats.cs`: how hard the melee weapons hit.
 - `Module/ModuleData/banner_icons.xml`, `Module/GUI`, `Module/AssetPackages`: the logo. `tools/make_logo.py` draws and packs it.
 - `src/MeshPatches.cs`: hands those models to the game. If it fails, you see a crossbow instead.
