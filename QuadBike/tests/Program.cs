@@ -60,6 +60,16 @@ foreach (int fps in new[] { 20, 60, 144 })
     Check($"{fps} fps: leans out of the corner", left.LeanSide > 0.01f && right.LeanSide < -0.01f);
     Check($"{fps} fps: backing up steers the other way", back.Steer < -0.1f);
 }
+var shaky = new Motion();
+float worstLean = 0f, worstSteer = 0f;
+var random = new Random(1);
+for (int i = 0; i < 1200; i++)
+{
+    // A frame rate that isn't steady: the distance of one frame arrives with the time of another.
+    shaky.Update((float)(0.012 + 0.008 * random.NextDouble()), 15f * (float)(0.012 + 0.008 * random.NextDouble()), (float)(0.01 * random.NextDouble()), 1f);
+    if (i > 300) { worstLean = Math.Max(worstLean, Math.Max(Math.Abs(shaky.LeanBack), Math.Abs(shaky.LeanSide))); worstSteer = Math.Max(worstSteer, Math.Abs(shaky.Steer)); }
+}
+Check($"an unsteady frame rate doesn't shake the body ({worstLean:0.0000} rad) or the steering ({worstSteer:0.000} rad)", worstLean < 0.012f && worstSteer < 0.05f);
 var jump = new Motion();
 jump.Update(0.02f, 0f, 1f, 1f);
 jump.Update(0.02f, 300f, 2f, 1f);

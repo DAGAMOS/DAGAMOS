@@ -6,7 +6,7 @@ from geometry import unit
 import quad
 
 # Roughly how each kind looks in the game: color, how metallic, how shiny.
-LOOK = {"paint": ((104, 114, 72), 0, .25), "rubber": ((42, 42, 41), 0, .1), "rim": ((150, 149, 130), .4, .5), "metal": ((82, 85, 88), .3, .45), "plastic": ((56, 57, 58), 0, .2),
+LOOK = {"paint": ((104, 114, 72), 0, .25), "rubber": ((42, 42, 41), 0, .1), "rim": ((150, 149, 130), .4, .5), "metal": ((85, 88, 91), 0, .2), "plastic": ((56, 57, 58), 0, .2),
         "seat": ((40, 40, 41), 0, .25), "silver": ((126, 129, 130), .5, .55), "lamp": ((225, 230, 233), .1, .8), "red": ((176, 30, 20), 0, .7), "orange": ((220, 108, 24), 0, .7),
         "black": ((15, 15, 15), 0, .1), "writing": ((214, 216, 200), 0, .2)}
 
