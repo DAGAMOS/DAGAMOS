@@ -4,7 +4,7 @@ namespace Minigun
     public static class BreachingModels
     {
         private const uint Steel = 0xFF9A9EA4, Dark = 0xFF5A5C60, Olive = 0xFFBAC28A, Leather = 0xFF9A7458,
-            Glass = 0xFF9CC4DC, Paint = 0xFFF2F4E4, Light = 0xFFD8ECFF;
+            Glass = 0xFF9CC4DC, Light = 0xFFD8ECFF;
 
         // ----- Hammer. The shaft runs up along Z with your hand at (0,0,0). The strike face points to -X, the spike to +X. -----
 
@@ -82,7 +82,7 @@ namespace Minigun
 
         private const float CenterX = 0.088f, CenterY = 0.183f, CenterZ = 0.135f, Bow = 0.40f;
 
-        public static Shape[] Shield() => new[] { ShieldPlate(), ShieldFrame(), ShieldMetal(), ShieldGlass(), ShieldPadding(), ShieldPaint(), ShieldLights() };
+        public static Shape[] Shield() => new[] { ShieldPlate(), ShieldFrame(), ShieldMetal(), ShieldGlass(), ShieldPadding(), ShieldLights() };
 
         // Places the next part on the front (side 1) or back (side -1). "right" and "up" are as you see that side, from the middle.
         private static Shape On(Shape s, int side, float right, float up, float outward, bool tilt = false)
@@ -180,14 +180,6 @@ namespace Minigun
                 s.At((x0 + x1) / 2, (y0 + y1) / 2, z + 0.008f, 0, 0, -1, dx, dy, 0);
                 s.Loft(0f, 0.016f, half, 0.002f, 0.012f, 0.016f, half, 0.002f);
             }
-            return s.Home();
-        }
-
-        private static Shape ShieldPaint()
-        {
-            var s = new Shape { Color = Paint, Rough = true };
-            On(s, 1, 0, 0.060f, 0.0215f).Text("BALLISTIC", 0f, 0.040f);
-            On(s, 1, 0, 0.000f, 0.0215f).Text("BREACHING", 0f, 0.040f);
             return s.Home();
         }
 

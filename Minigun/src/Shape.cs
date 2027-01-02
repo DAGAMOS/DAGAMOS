@@ -228,50 +228,6 @@ namespace Minigun
             return this;
         }
 
-        // Painted capital letters on a surface that faces Z, centered on (0, y). Only the letters listed here exist.
-        // Each letter is a few lines on a grid 4 wide and 6 tall: "0006" is a line from (0,0) to (0,6).
-        public Shape Text(string text, float y, float height)
-        {
-            float unit = height / 6, step = 5.6f * unit, left = -(text.Length * step - 1.6f * unit) / 2;
-            foreach (char letter in text)
-            {
-                foreach (string line in Lines(letter).Split(' '))
-                {
-                    float x0 = left + (line[0] - '0') * unit, y0 = y + (line[1] - '3') * unit;
-                    float x1 = left + (line[2] - '0') * unit, y1 = y + (line[3] - '3') * unit;
-                    float dx = x1 - x0, dy = y1 - y0, n = (float)Math.Sqrt(dx * dx + dy * dy), w = 0.45f * unit;
-                    dx *= w / n;
-                    dy *= w / n;
-                    float[] a = { x0 - dx + dy, y0 - dy - dx, 0 }, b = { x1 + dx + dy, y1 + dy - dx, 0 };
-                    float[] c = { x1 + dx - dy, y1 + dy + dx, 0 }, d = { x0 - dx - dy, y0 - dy + dx, 0 };
-                    Flat(a, b, c);
-                    Flat(a, c, d);
-                }
-                left += step;
-            }
-            return this;
-        }
-
-        private static string Lines(char letter)
-        {
-            switch (letter)
-            {
-                case 'A': return "0004 4044 0426 4426 0242";
-                case 'B': return "0006 0636 3645 4544 4433 0333 3342 4241 4130 3000";
-                case 'C': return "4536 3616 1605 0501 0110 1030 3041";
-                case 'E': return "0006 0646 0333 0040";
-                case 'G': return "4536 3616 1605 0501 0110 1030 3041 4143 4323";
-                case 'H': return "0006 4046 0343";
-                case 'I': return "2026";
-                case 'L': return "0600 0040";
-                case 'N': return "0006 0640 4046";
-                case 'R': return "0006 0636 3645 4544 4433 3303 2340";
-                case 'S': return "4536 3616 1605 0504 0413 1333 3342 4241 4130 3010 1001";
-                case 'T': return "0646 2620";
-                default: throw new ArgumentException("No drawing for the letter " + letter);
-            }
-        }
-
         // One triangle with a single flat direction. Skips triangles squeezed to nothing.
         private void Flat(float[] a, float[] b, float[] c)
         {
