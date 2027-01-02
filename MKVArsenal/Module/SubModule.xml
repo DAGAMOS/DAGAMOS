@@ -3,7 +3,7 @@
 <Module>
   <Name value="MK-V Arsenal" />
   <Id value="MKVArsenal" />
-  <Version value="v1.1.1" />
+  <Version value="v1.1.2" />
   <SingleplayerModule value="true" />
   <MultiplayerModule value="false" />
   <ModuleCategory value="Singleplayer" />
